@@ -1,0 +1,70 @@
+.teams-leaderboard {
+    margin-bottom: 30px;
+}
+
+.team-item {
+    border-bottom: 1px solid #eee;
+    padding: 15px 0;
+}
+
+.team-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    padding: 5px 10px;
+}
+
+.team-header:hover {
+    background-color: var(--bg-element);
+}
+
+.team-name {
+    font-weight: bold;
+    font-size: 18px;
+}
+
+.team-score {
+    font-weight: bold;
+    color: var(--text-primary);
+}
+
+.team-history {
+    display: none;
+    margin-top: 10px;
+    padding: 10px;
+    background-color: var(--bg-element);
+    border-radius: 4px;
+}
+
+.team-history.expanded {
+    display: block;
+}
+
+.track-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid #eee;
+}
+
+.track-item:last-child {
+    border-bottom: none;
+}
+
+.track-name {
+    flex: 1;
+}
+
+.track-result {
+    margin-left: 10px;
+    font-weight: bold;
+}
+
+.track-result.correct {
+    color: var(--success-color);
+}
+
+.track-result.incorrect {
+    color: var(--error-color);
+}
