@@ -1,0 +1,67 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  min-height: 48px;
+  padding: 0 var(--space-xl);
+  border: 1.5px solid transparent;
+  border-radius: var(--rounded-full);
+  font-family: var(--font-label);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    transform 120ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease;
+}
+
+.button:hover:not(:disabled) {
+  transform: scale(1.03);
+}
+
+.button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.primary {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.primary:hover:not(:disabled) {
+  box-shadow: 0 0 24px rgba(157, 78, 221, 0.45);
+}
+
+.spotify {
+  background: var(--spotify-green);
+  color: var(--on-spotify-green);
+}
+
+.ghost {
+  background: transparent;
+  color: var(--text-high);
+  border-color: var(--border-ghost);
+}
+
+.ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.large {
+  min-height: 64px;
+  font-size: 20px;
+  padding: 0 var(--space-2xl);
+}
+
+.block {
+  width: 100%;
+}

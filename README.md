@@ -1,62 +1,50 @@
 # Track Arcade
 
-Track Arcade is a simple game that users can play on their spotify playlists. The game challenges the users to guess if the current song was released before or after the previous song.
+A music party game for your Spotify playlists. A big screen plays the songs; everyone takes turns guessing on their phone whether each song came out **before** or **after** the year on screen.
 
-## Features
+- **Party play:** the TV or laptop is the stage and plays the music. Players join by scanning a QR code. No app or Spotify account needed on phones.
+- **Fair scoring:** the server keeps release years secret until each guess and checks every answer.
+- **Survives real life:** phones that lock or reload rejoin with their score. The host screen can reload too.
+- **Local or hosted:** run it on the computer next to the TV, or on a server with an HTTPS domain.
 
-- Connects to your Spotify.
-- Load any playlist by its URI.
-- Guess if the next song was released before or after the current song.
-- Keep track of your score.
+See [how to play](docs/guides/how-to-play.md) for the rules.
 
-## Requirements
+## Quick start
 
-- Node.js
-- npm
-- [A Spotify Developer Application](https://developer.spotify.com/documentation/web-api/tutorials/getting-started)
-
-## Setup
-
-### 1. Clone the repository:
+You need Node.js 22+, a [Spotify app](docs/guides/server-setup.md#1-create-a-spotify-app) and Spotify Premium for the host.
 
 ```bash
 git clone git@github.com:twanman1412/track-arcade.git
-```
-
-### 2. Navigate to the project directory:
-
-```bash
 cd track-arcade
-```
-
-### 3. Install the dependencies:
-
-```bash
-npm Install
-```
-
-### 4. Create a `.env` file in the root directory and add your Spotify API credentials:
-
-```
-cp .env.dist .env
-```
-
-Then, edit the `.env` file to include your `SPOTIFY_CLIENT_ID`
-
-## Running the Application
-
-To run the application using local files for development, use the following command:
-```bash
+npm install
+cp .env.dist .env   # set SPOTIFY_CLIENT_ID
 npm start
 ```
 
-## Building for Production
+Open `http://127.0.0.1:3000` on the computer connected to the TV and choose **Host a game**. Phones join through the QR code.
 
-To build the application for production, use the following command:
-```bash
-npm run package
-```
+Want to try it without Spotify? Set `DEMO_MODE=true` in `.env` to get a built-in demo playlist (no music).
 
-This will create a distributable package in the `out` folder.
-**!!NOTE**: This package will include your Spotify API credentials from the .env file. Be cautious when sharing this package.
+Spotify places limits on apps like this one: the host needs Premium, a Development Mode app allows only a few Spotify accounts, and only playlists you own or collaborate on can be used. The [setup guide](docs/guides/server-setup.md#spotify-limitations) explains these, along with hosting, configuration and development.
 
+## Project layout
+
+An [Nx](https://nx.dev) monorepo:
+
+| Path | What it is |
+| :--- | :--- |
+| `apps/server` | NestJS server: game rules, rooms, Socket.IO gateway, Spotify playlist loading. Also serves the web app. |
+| `apps/web` | React + Vite web app: the host screen and the phone controller. |
+| `libs/contracts` | Types and events shared by server and web app. |
+| `docs/` | [Guides](docs/guides/), [architecture decisions](docs/adr/) and [design docs](docs/designs/). |
+| `DESIGN.md` | Visual design system. |
+
+`npm run dev` starts both apps with live reload; `npm run validate` runs lint, type-checks, tests and builds, the same as CI.
+
+## Roadmap
+
+See [ROADMAP.md](ROADMAP.md). Next up (v1.1): Remote Play and configurable game settings.
+
+## License
+
+[MIT](LICENSE)

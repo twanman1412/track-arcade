@@ -1,0 +1,40 @@
+{
+  "name": "server",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/server/src",
+  "projectType": "application",
+  "tags": [],
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": ["production", "^production"],
+      "outputs": ["{workspaceRoot}/dist/apps/server"],
+      "options": {
+        "commands": [
+          "rm -rf dist/apps/server",
+          "swc apps/server/src libs/contracts/src -d dist/apps/server --config-file apps/server/.swcrc --ignore '**/*.spec.ts' --quiet"
+        ],
+        "parallel": false
+      }
+    },
+    "serve": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "continuous": true,
+      "options": {
+        "commands": [
+          "swc apps/server/src libs/contracts/src -d dist/apps/server --config-file apps/server/.swcrc --ignore '**/*.spec.ts' --watch --quiet",
+          "node --enable-source-maps --watch-path=dist/apps/server dist/apps/server/apps/server/src/main.js"
+        ],
+        "parallel": true
+      }
+    },
+    "start": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build", "web:build"],
+      "continuous": true,
+      "options": { "command": "node --enable-source-maps dist/apps/server/apps/server/src/main.js" }
+    }
+  }
+}

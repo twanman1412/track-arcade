@@ -1,0 +1,225 @@
+import { RevealedTrack } from '@track-arcade/contracts';
+import { Room, Shuffle } from './room';
+
+const noShuffle: Shuffle = (items) => [...items];
+
+function track(releaseYear: number, name = `Song ${releaseYear}`): RevealedTrack {
+  return {
+    uri: `spotify:track:${name}`,
+    name,
+    artists: 'Artist',
+    album: 'Album',
+    imageUrl: null,
+    releaseYear,
+  };
+}
+
+function makeRoom(years: number[]) {
+  return new Room('ABCD', { name: 'Mix', imageUrl: null, tracks: years.map((y) => track(y)) }, noShuffle);
+}
+
+describe('Room', () => {
+  describe('joining', () => {
+    it('rejects duplicate nicknames regardless of case and spacing', () => {
+      const room = makeRoom([1990]);
+      room.addPlayer('Big Dave');
+      expect(() => room.addPlayer('  big   dave ')).toThrow(
+        expect.objectContaining({ code: 'NICKNAME_TAKEN' })
+      );
+    });
+
+    it('rejects invalid nicknames', () => {
+      const room = makeRoom([1990]);
+      expect(() => room.addPlayer('')).toThrow(expect.objectContaining({ code: 'INVALID_NICKNAME' }));
+    });
+
+    it('gives each player a separate id and secret token', () => {
+      const room = makeRoom([1990]);
+      const a = room.addPlayer('A');
+      expect(a.id).not.toEqual(a.token);
+      expect(room.findPlayerByToken(a.token)).toBe(a);
+    });
+  });
+
+  describe('starting', () => {
+    it('needs at least one player', () => {
+      const room = makeRoom([1990]);
+      expect(() => room.start()).toThrow(expect.objectContaining({ code: 'NO_PLAYERS' }));
+    });
+
+    it('starts with the first player, the year 2000 and the first song', () => {
+      const room = makeRoom([1990, 2010]);
+      const a = room.addPlayer('A');
+      room.addPlayer('B');
+      room.start();
+      const state = room.toState();
+      expect(state.phase).toBe('guessing');
+      expect(state.activePlayerId).toBe(a.id);
+      expect(state.comparisonYear).toBe(2000);
+      expect(state.currentTrack?.name).toBe('Song 1990');
+      expect(state.turnNumber).toBe(1);
+    });
+
+    it('never exposes the release year of the song being guessed', () => {
+      const room = makeRoom([1990]);
+      room.addPlayer('A');
+      room.start();
+      expect(JSON.stringify(room.toState())).not.toContain('1990,');
+      expect(room.toState().currentTrack).not.toHaveProperty('releaseYear');
+      expect(room.toState().lastResult).toBeNull();
+    });
+  });
+
+  describe('turns', () => {
+    it('scores a correct guess, reveals the year and makes it the new comparison year', () => {
+      const room = makeRoom([1990, 2010]);
+      const a = room.addPlayer('A');
+      const b = room.addPlayer('B');
+      room.start();
+
+      room.guess(a.id, 'before');
+      let state = room.toState();
+      expect(state.phase).toBe('reveal');
+      expect(state.lastResult).toMatchObject({ playerId: a.id, correct: true, previousYear: 2000 });
+      expect(state.lastResult?.track.releaseYear).toBe(1990);
+      expect(state.players[0].score).toBe(1);
+      expect(state.comparisonYear).toBe(1990);
+      expect(state.nextPlayerId).toBe(b.id);
+
+      room.next();
+      state = room.toState();
+      expect(state.phase).toBe('guessing');
+      expect(state.activePlayerId).toBe(b.id);
+      expect(state.currentTrack?.name).toBe('Song 2010');
+      expect(state.lastResult).toBeNull();
+    });
+
+    it('does not score a wrong guess', () => {
+      const room = makeRoom([1990, 2010]);
+      const a = room.addPlayer('A');
+      room.start();
+      room.guess(a.id, 'after');
+      expect(room.toState().lastResult?.correct).toBe(false);
+      expect(room.toState().players[0].score).toBe(0);
+    });
+
+    it('rejects guesses from anyone but the active player', () => {
+      const room = makeRoom([1990, 2010]);
+      room.addPlayer('A');
+      const b = room.addPlayer('B');
+      room.start();
+      expect(() => room.guess(b.id, 'before')).toThrow(
+        expect.objectContaining({ code: 'NOT_YOUR_TURN' })
+      );
+    });
+
+    it('rejects a second guess on the same turn', () => {
+      const room = makeRoom([1990, 2010]);
+      const a = room.addPlayer('A');
+      room.start();
+      room.guess(a.id, 'before');
+      expect(() => room.guess(a.id, 'before')).toThrow(
+        expect.objectContaining({ code: 'WRONG_PHASE' })
+      );
+    });
+
+    it('lets a player join mid-game at the end of the turn order', () => {
+      const room = makeRoom([1990, 2010, 2020]);
+      const a = room.addPlayer('A');
+      room.start();
+      const b = room.addPlayer('B');
+      room.guess(a.id, 'before');
+      room.next();
+      expect(room.toState().activePlayerId).toBe(b.id);
+    });
+  });
+
+  describe('ending', () => {
+    it('ends when a player reaches 10 points', () => {
+      const room = makeRoom(Array.from({ length: 12 }, (_, i) => 1980 + i));
+      const a = room.addPlayer('A');
+      room.start();
+      for (let turn = 1; turn <= 10; turn++) {
+        room.guess(a.id, turn === 1 ? 'before' : 'after');
+        if (turn < 10) room.next();
+      }
+      const state = room.toState();
+      expect(state.phase).toBe('ended');
+      expect(state.winnerIds).toEqual([a.id]);
+      expect(state.lastResult?.correct).toBe(true);
+    });
+
+    it('ends when the playlist runs out, with all top scorers winning', () => {
+      const room = makeRoom([1990, 2010]);
+      const a = room.addPlayer('A');
+      const b = room.addPlayer('B');
+      room.start();
+      room.guess(a.id, 'before'); // 1990 < 2000: correct
+      room.next();
+      room.guess(b.id, 'after'); // 2010 > 1990: correct
+      room.next();
+      const state = room.toState();
+      expect(state.phase).toBe('ended');
+      expect(state.winnerIds).toEqual([a.id, b.id]);
+    });
+
+    it('restarts with reset scores', () => {
+      const room = makeRoom([1990]);
+      const a = room.addPlayer('A');
+      room.start();
+      room.guess(a.id, 'before');
+      room.next();
+      room.restart();
+      const state = room.toState();
+      expect(state.phase).toBe('guessing');
+      expect(state.players[0].score).toBe(0);
+      expect(state.comparisonYear).toBe(2000);
+    });
+  });
+
+  describe('players leaving', () => {
+    it('passes the turn to the next player when the active player leaves', () => {
+      const room = makeRoom([1990, 2010]);
+      const a = room.addPlayer('A');
+      const b = room.addPlayer('B');
+      room.start();
+      room.removePlayer(a.id);
+      const state = room.toState();
+      expect(state.activePlayerId).toBe(b.id);
+      expect(state.currentTrack?.name).toBe('Song 1990');
+    });
+
+    it('keeps the right player next when the guesser leaves during reveal', () => {
+      const room = makeRoom([1990, 2010, 2020]);
+      const a = room.addPlayer('A');
+      const b = room.addPlayer('B');
+      room.addPlayer('C');
+      room.start();
+      room.guess(a.id, 'before');
+      room.removePlayer(a.id);
+      expect(room.toState().nextPlayerId).toBe(b.id);
+      room.next();
+      expect(room.toState().activePlayerId).toBe(b.id);
+    });
+
+    it('keeps the active player when someone earlier in the order leaves', () => {
+      const room = makeRoom([1990, 2010, 2020]);
+      const a = room.addPlayer('A');
+      const b = room.addPlayer('B');
+      room.addPlayer('C');
+      room.start();
+      room.guess(a.id, 'before');
+      room.next();
+      room.removePlayer(a.id);
+      expect(room.toState().activePlayerId).toBe(b.id);
+    });
+
+    it('ends the game without a winner when everyone leaves', () => {
+      const room = makeRoom([1990]);
+      const a = room.addPlayer('A');
+      room.start();
+      room.removePlayer(a.id);
+      expect(room.toState()).toMatchObject({ phase: 'ended', winnerIds: [] });
+    });
+  });
+});

@@ -13,8 +13,11 @@ Track Arcade requires a backend service (room management, game orchestration), a
 We will organize the Track Arcade repository as an Nx monorepo:
 - `apps/server`: NestJS backend application.
 - `apps/web`: React client application.
-- `libs/contracts`: Shared TypeScript interfaces, schemas, and event definitions.
-- `libs/game-engine`: Reusable game rules and state calculation logic.
+- `libs/contracts`: Shared TypeScript interfaces, schemas, and event definitions, plus the small pure helpers both sides use (the scoring rule and nickname validation).
+
+The game rules themselves live in the server (`apps/server/src/game`), since only the server runs them. A separate `libs/game-engine` library was considered and dropped: no other project uses the rules, so it would only add build configuration.
+
+`libs/contracts` is a source-only library: the server (compiled with SWC) and the web app (bundled by Vite) compile its source directly, so it has no build step of its own.
 
 CI will use `nx affected` to run linting, tests, and builds only on projects impacted by a changeset.
 
