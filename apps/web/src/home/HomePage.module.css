@@ -1,0 +1,72 @@
+.hero {
+  display: grid;
+  gap: var(--space-lg);
+  text-align: center;
+  padding-block: var(--space-2xl) var(--space-xl);
+}
+
+.title {
+  font-size: clamp(40px, 8vw, 72px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.accent {
+  color: var(--primary);
+}
+
+.tagline {
+  font-size: 18px;
+  color: var(--text-medium);
+  max-width: 36rem;
+  margin: 0 auto;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-md);
+}
+
+.howTo {
+  display: grid;
+  gap: var(--space-md);
+  max-width: 44rem;
+  margin: var(--space-xl) auto 0;
+}
+
+.steps {
+  display: grid;
+  gap: var(--space-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.steps li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: 2.5rem 1fr;
+  gap: var(--space-md);
+  align-items: start;
+  color: var(--text-medium);
+}
+
+.steps li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--rounded-full);
+  background: var(--surface-3);
+  color: var(--text-high);
+  font-family: var(--font-label);
+  font-weight: 700;
+}
+
+.steps strong {
+  color: var(--text-high);
+}
