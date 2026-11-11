@@ -65,29 +65,68 @@ export async function createBrowserPlayer(
     },
   });
 
-  const deviceId = new Promise<string>((resolve, reject) => {
-    sdk.addListener('ready', ({ device_id }) => resolve(device_id));
-    sdk.addListener('initialization_error', ({ message }) => reject(new Error(message)));
-    sdk.addListener('authentication_error', () => reject(new Error('Spotify rejected the login. Log in again.')));
-    sdk.addListener('account_error', () => reject(new Error('Playing music needs Spotify Premium.')));
+  // The device ID changes when Spotify drops an idle device and the SDK reconnects,
+  // so keep the latest one and wait for a new one while the device is offline.
+  let deviceId: string | null = null;
+  let waiters: Array<{ resolve: (id: string) => void; reject: (error: Error) => void }> = [];
+  const settle = (result: { id: string } | { error: Error }) => {
+    const pending = waiters;
+    waiters = [];
+    for (const waiter of pending) {
+      if ('id' in result) waiter.resolve(result.id);
+      else waiter.reject(result.error);
+    }
+  };
+
+  sdk.addListener('ready', ({ device_id }) => {
+    deviceId = device_id;
+    settle({ id: device_id });
   });
+  sdk.addListener('not_ready', () => {
+    deviceId = null;
+  });
+  sdk.addListener('initialization_error', ({ message }) => settle({ error: new Error(message) }));
+  sdk.addListener('authentication_error', () =>
+    settle({ error: new Error('Spotify rejected the login. Log in again.') })
+  );
+  sdk.addListener('account_error', () => settle({ error: new Error('Playing music needs Spotify Premium.') }));
   sdk.addListener('playback_error', ({ message }) => onError(message));
 
-  if (!(await sdk.connect())) throw new Error('Could not connect the Spotify player.');
-  const id = await withTimeout(deviceId, 15_000, 'The Spotify player did not start in time.');
+  function waitForDevice(): Promise<string> {
+    if (deviceId) return Promise.resolve(deviceId);
+    const next = new Promise<string>((resolve, reject) => waiters.push({ resolve, reject }));
+    return withTimeout(next, 15_000, 'The Spotify player did not start in time.');
+  }
+
+  async function connect(): Promise<string> {
+    const ready = waitForDevice();
+    if (!(await sdk.connect())) throw new Error('Could not connect the Spotify player.');
+    return ready;
+  }
+
+  /** Spotify forgets idle browser devices; reconnecting registers this tab again. */
+  async function reconnect(): Promise<string> {
+    deviceId = null;
+    sdk.disconnect();
+    return connect();
+  }
+
+  async function startSong(id: string, uri: string): Promise<Response> {
+    const token = await getToken();
+    return fetch(`https://api.spotify.com/v1/me/player/play?device_id=${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ uris: [uri] }),
+    });
+  }
+
+  await connect();
 
   return {
     activate: () => sdk.activateElement(),
     async play(uri) {
-      const token = await getToken();
-      const res = await fetch(
-        `https://api.spotify.com/v1/me/player/play?device_id=${encodeURIComponent(id)}`,
-        {
-          method: 'PUT',
-          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ uris: [uri] }),
-        }
-      );
+      let res = await startSong(deviceId ?? (await reconnect()), uri);
+      if (res.status === 404) res = await startSong(await reconnect(), uri);
       if (!res.ok) {
         throw new Error(
           res.status === 403 ? 'Playing music needs Spotify Premium.' : `Spotify could not play the song (${res.status}).`

@@ -156,7 +156,12 @@ function HostGame({ config }: { config: ClientConfig }) {
         <HostGameOver
           state={state}
           busy={busy}
-          onPlayAgain={() => void run(() => request('host:restart'))}
+          onPlayAgain={() =>
+            void run(async () => {
+              if (isLoggedIn(config.spotifyClientId)) await playback.activate();
+              await request('host:restart');
+            })
+          }
           onNewRoom={newRoom}
         />
       )}
