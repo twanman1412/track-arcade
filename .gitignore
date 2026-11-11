@@ -68,6 +68,7 @@ web_modules/
 
 # Output of 'npm pack'
 *.tgz
+*.tar.gz
 
 # Yarn Integrity file
 .yarn-integrity
@@ -134,4 +135,11 @@ dist
 .yarn/install-state.gz
 .pnp.*
 /.idea/
-/js/config.js
+
+# Nx
+.nx/cache
+.nx/workspace-data
+/tmp
+
+
+vite.config.*.timestamp*
