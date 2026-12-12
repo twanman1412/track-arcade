@@ -1,6 +1,6 @@
 import { Controller, Get, Inject } from '@nestjs/common';
 import { ClientConfig } from '@track-arcade/contracts';
-import { APP_CONFIG, AppConfig, findLanAddress } from './app-config';
+import { APP_CONFIG, AppConfig, joinAddress } from './app-config';
 
 @Controller('api')
 export class ConfigController {
@@ -10,8 +10,7 @@ export class ConfigController {
   getConfig(): ClientConfig {
     return {
       spotifyClientId: this.config.spotifyClientId,
-      publicUrl: this.config.publicUrl,
-      lanAddress: findLanAddress(),
+      publicUrl: joinAddress(this.config),
       demoMode: this.config.demoMode,
     };
   }

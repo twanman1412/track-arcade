@@ -1,26 +1,32 @@
 import { resolve } from 'node:path';
-import { defaultWebDist, loadConfig } from './app-config';
+import { defaultWebDist, joinAddress, loadConfig } from './app-config';
 
 describe('loadConfig', () => {
-  it('reads PORT, SPOTIFY_CLIENT_ID, PUBLIC_URL and DEMO_MODE', () => {
-    const config = loadConfig({
-      PORT: '8080',
-      SPOTIFY_CLIENT_ID: '  abc  ',
-      PUBLIC_URL: 'https://arcade.example.com/',
-      DEMO_MODE: 'true',
-    });
-    expect(config.port).toBe(8080);
-    expect(config.spotifyClientId).toBe('abc');
-    expect(config.publicUrl).toBe('https://arcade.example.com');
-    expect(config.demoMode).toBe(true);
-  });
-
-  it('falls back to defaults when env is empty', () => {
+  it('applies defaults when nothing is set', () => {
     const config = loadConfig({});
     expect(config.port).toBe(3000);
+    expect(config.bindAddress).toBe('0.0.0.0');
     expect(config.spotifyClientId).toBe('');
     expect(config.publicUrl).toBeNull();
     expect(config.demoMode).toBe(false);
+  });
+
+  it('reads BIND_ADDRESS', () => {
+    expect(loadConfig({ BIND_ADDRESS: '127.0.0.1' }).bindAddress).toBe('127.0.0.1');
+  });
+
+  it('reads PORT and PUBLIC_URL, trimming a trailing slash', () => {
+    const config = loadConfig({ PORT: '8080', PUBLIC_URL: 'https://arcade.example.com/' });
+    expect(config.port).toBe(8080);
+    expect(config.publicUrl).toBe('https://arcade.example.com');
+  });
+
+  it('reads and trims SPOTIFY_CLIENT_ID', () => {
+    expect(loadConfig({ SPOTIFY_CLIENT_ID: '  abc  ' }).spotifyClientId).toBe('abc');
+  });
+
+  it('reads DEMO_MODE', () => {
+    expect(loadConfig({ DEMO_MODE: 'true' }).demoMode).toBe(true);
   });
 
   it('derives the web build directory from the server location, ignoring WEB_DIST', () => {
@@ -28,5 +34,21 @@ describe('loadConfig', () => {
     expect(config.webDist).toBe(defaultWebDist());
     expect(config.webDist).toBe(resolve(__dirname, '../web'));
     expect(config.webDist).not.toContain('/somewhere/else');
+  });
+});
+
+describe('joinAddress', () => {
+  it('uses PUBLIC_URL when set', () => {
+    expect(joinAddress({ publicUrl: 'https://arcade.example.com', port: 3000 }, '192.168.1.20')).toBe(
+      'https://arcade.example.com'
+    );
+  });
+
+  it('derives http://<detected address>:<port> when PUBLIC_URL is unset', () => {
+    expect(joinAddress({ publicUrl: null, port: 3000 }, '192.168.1.20')).toBe('http://192.168.1.20:3000');
+  });
+
+  it('falls back to loopback when no network address is detected', () => {
+    expect(joinAddress({ publicUrl: null, port: 8080 }, null)).toBe('http://127.0.0.1:8080');
   });
 });

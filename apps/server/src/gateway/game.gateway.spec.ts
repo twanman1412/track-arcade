@@ -141,6 +141,11 @@ describe('GameGateway (integration)', () => {
 
   it('serves client config', async () => {
     const res = await fetch(`${url}/api/config`);
-    expect(await res.json()).toMatchObject({ demoMode: true, publicUrl: null });
+    const config = await res.json();
+    expect(config).toMatchObject({ demoMode: true });
+    // publicUrl is always a resolved join address (PUBLIC_URL or the detected address).
+    expect(typeof config.publicUrl).toBe('string');
+    expect(config.publicUrl).toMatch(/^https?:\/\//);
+    expect(config.lanAddress).toBeUndefined();
   });
 });

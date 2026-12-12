@@ -6,7 +6,7 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { AppModule } from './app.module';
-import { AppConfig, findLanAddress, loadConfig } from './config/app-config';
+import { AppConfig, joinAddress, loadConfig } from './config/app-config';
 
 const LOG_LEVELS: LogLevel[] =
   process.env['LOG_LEVEL'] === 'debug'
@@ -41,16 +41,11 @@ function serveWebClient(app: NestExpressApplication, webDist: string): void {
 async function bootstrap(): Promise<void> {
   const config = loadConfig();
   const app = await createApp(config);
-  await app.listen(config.port, '0.0.0.0');
+  await app.listen(config.port, config.bindAddress);
 
   const logger = new Logger('Bootstrap');
-  if (config.publicUrl) {
-    logger.log(`Track Arcade is running at ${config.publicUrl}`);
-  } else {
-    logger.log(`Host screen: http://127.0.0.1:${config.port}`);
-    const lan = findLanAddress();
-    if (lan) logger.log(`Phones join via http://${lan}:${config.port}`);
-  }
+  logger.log(`Host screen: http://127.0.0.1:${config.port}`);
+  logger.log(`Players join at: ${joinAddress(config)}`);
   if (!config.spotifyClientId && !config.demoMode) {
     logger.warn('SPOTIFY_CLIENT_ID is not set: hosts cannot log in with Spotify.');
   }
