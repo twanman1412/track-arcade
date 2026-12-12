@@ -39,6 +39,18 @@ describe('loadConfig', () => {
     expect(config.webDist).toBe(resolve(__dirname, '../web'));
     expect(config.webDist).not.toContain('/somewhere/else');
   });
+
+  it('defaults webDevServer to false', () => {
+    expect(loadConfig({}).webDevServer).toBe(false);
+  });
+
+  it('enables webDevServer when WEB_DEV_SERVER=true', () => {
+    expect(loadConfig({ WEB_DEV_SERVER: 'true' }).webDevServer).toBe(true);
+  });
+
+  it('keeps webDevServer off for any other WEB_DEV_SERVER value', () => {
+    expect(loadConfig({ WEB_DEV_SERVER: '1' }).webDevServer).toBe(false);
+  });
 });
 
 describe('joinAddress', () => {

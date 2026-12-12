@@ -17,7 +17,13 @@ export async function createApp(config: AppConfig, logging = true): Promise<Nest
   const app = await NestFactory.create<NestExpressApplication>(AppModule.forRoot(config), {
     logger: logging ? LOG_LEVELS : false,
   });
-  serveWebClient(app, config.webDist);
+  if (config.webDevServer) {
+    // Dev-only path, imported dynamically so Vite stays out of the production bundle.
+    const { attachViteDevServer } = await import('./dev/vite-dev-middleware');
+    await attachViteDevServer(app);
+  } else {
+    serveWebClient(app, config.webDist);
+  }
   return app;
 }
 

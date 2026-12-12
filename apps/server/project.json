@@ -21,7 +21,7 @@
       "options": {
         "commands": [
           "node apps/server/esbuild.config.cjs --watch",
-          "node --enable-source-maps --watch-path=dist/apps/server dist/apps/server/server.js"
+          "WEB_DEV_SERVER=true node --enable-source-maps --watch-path=dist/apps/server dist/apps/server/server.js"
         ],
         "parallel": true
       }

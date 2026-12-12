@@ -11,6 +11,8 @@ export interface AppConfig {
   demoMode: boolean;
   /** Directory with the built web client; served when it exists. */
   webDist: string;
+  /** Development only: run Vite as middleware for the web app (hot reload) instead of serving the build. */
+  webDevServer: boolean;
 }
 
 export const APP_CONFIG = Symbol('APP_CONFIG');
@@ -32,6 +34,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     publicUrl: env['PUBLIC_URL']?.trim().replace(/\/+$/, '') || null,
     demoMode: env['DEMO_MODE'] === 'true',
     webDist: defaultWebDist(),
+    webDevServer: env['WEB_DEV_SERVER'] === 'true',
   };
 }
 

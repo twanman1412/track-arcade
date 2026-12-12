@@ -14,7 +14,7 @@
   "author": "Twan Kuipers",
   "type": "commonjs",
   "scripts": {
-    "dev": "nx run-many -t serve --projects=server,web",
+    "dev": "nx run server:serve",
     "start": "nx run server:start",
     "prod": "docker compose up --build",
     "build": "nx run-many -t build",
