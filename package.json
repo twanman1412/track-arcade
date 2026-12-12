@@ -16,6 +16,7 @@
   "scripts": {
     "dev": "nx run-many -t serve --projects=server,web",
     "start": "nx run server:start",
+    "prod": "docker compose up --build",
     "build": "nx run-many -t build",
     "test": "nx run-many -t test",
     "lint": "nx run-many -t lint",

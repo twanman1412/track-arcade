@@ -15,6 +15,10 @@ describe('loadConfig', () => {
     expect(loadConfig({ BIND_ADDRESS: '127.0.0.1' }).bindAddress).toBe('127.0.0.1');
   });
 
+  it('trims surrounding whitespace from BIND_ADDRESS', () => {
+    expect(loadConfig({ BIND_ADDRESS: '  127.0.0.1  ' }).bindAddress).toBe('127.0.0.1');
+  });
+
   it('reads PORT and PUBLIC_URL, trimming a trailing slash', () => {
     const config = loadConfig({ PORT: '8080', PUBLIC_URL: 'https://arcade.example.com/' });
     expect(config.port).toBe(8080);
