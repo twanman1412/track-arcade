@@ -13,13 +13,22 @@ export interface AppConfig {
 
 export const APP_CONFIG = Symbol('APP_CONFIG');
 
+/**
+ * The built web client sits next to the server bundle (dist/apps/server/server.js
+ * and dist/apps/web), so it is found relative to this file's location rather than
+ * the working directory or an environment variable.
+ */
+export function defaultWebDist(): string {
+  return resolve(__dirname, '../web');
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   return {
     port: Number(env['PORT']) || 3000,
     spotifyClientId: env['SPOTIFY_CLIENT_ID']?.trim() ?? '',
     publicUrl: env['PUBLIC_URL']?.trim().replace(/\/+$/, '') || null,
     demoMode: env['DEMO_MODE'] === 'true',
-    webDist: resolve(env['WEB_DIST'] ?? 'dist/apps/web'),
+    webDist: defaultWebDist(),
   };
 }
 

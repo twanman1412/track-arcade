@@ -47,7 +47,6 @@ cp .env.dist .env
 | `PORT` | No | Port the server listens on. Default `3000`. |
 | `PUBLIC_URL` | Hosted only | Public HTTPS address, e.g. `https://arcade.example.com`. Used for the QR code and join link. Leave empty for local play. |
 | `DEMO_MODE` | No | `true` adds a built-in 20-song playlist that works without Spotify (no music). Useful for development and testing. |
-| `WEB_DIST` | No | Folder with the built web app. Default `dist/apps/web`, relative to the working directory. |
 | `LOG_LEVEL` | No | `debug` for more detailed server logs. |
 
 The server reads `.env` from the directory it is started in. Plain environment variables work too.

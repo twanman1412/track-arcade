@@ -11,11 +11,7 @@
       "inputs": ["production", "^production"],
       "outputs": ["{workspaceRoot}/dist/apps/server"],
       "options": {
-        "commands": [
-          "rm -rf dist/apps/server",
-          "swc apps/server/src libs/contracts/src -d dist/apps/server --config-file apps/server/.swcrc --ignore '**/*.spec.ts' --quiet"
-        ],
-        "parallel": false
+        "command": "node apps/server/esbuild.config.cjs"
       }
     },
     "serve": {
@@ -24,8 +20,8 @@
       "continuous": true,
       "options": {
         "commands": [
-          "swc apps/server/src libs/contracts/src -d dist/apps/server --config-file apps/server/.swcrc --ignore '**/*.spec.ts' --watch --quiet",
-          "node --enable-source-maps --watch-path=dist/apps/server dist/apps/server/apps/server/src/main.js"
+          "node apps/server/esbuild.config.cjs --watch",
+          "node --enable-source-maps --watch-path=dist/apps/server dist/apps/server/server.js"
         ],
         "parallel": true
       }
@@ -34,7 +30,7 @@
       "executor": "nx:run-commands",
       "dependsOn": ["build", "web:build"],
       "continuous": true,
-      "options": { "command": "node --enable-source-maps dist/apps/server/apps/server/src/main.js" }
+      "options": { "command": "node --enable-source-maps dist/apps/server/server.js" }
     }
   }
 }
