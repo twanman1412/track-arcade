@@ -1,0 +1,11 @@
+# Automatic HTTPS for Track Arcade.
+#
+# Used by the compose.https.yaml overlay. Both values come from the same .env
+# the application uses, so the domain is configured once:
+#   - PUBLIC_URL is the full site address, e.g. https://arcade.example.com.
+#   - PORT is the port the app listens on (defaults to 3000).
+{$PUBLIC_URL} {
+	# reverse_proxy transparently upgrades WebSocket connections, so the live
+	# game connection on /socket.io/ is proxied without any extra configuration.
+	reverse_proxy 127.0.0.1:{$PORT:3000}
+}

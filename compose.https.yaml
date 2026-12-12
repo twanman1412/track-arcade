@@ -1,0 +1,30 @@
+# HTTPS overlay: puts Caddy in front of the app for automatic TLS.
+#
+#   docker compose -f compose.yaml -f compose.https.yaml up -d
+#
+# The domain is configured once, as PUBLIC_URL in .env (e.g.
+# https://arcade.example.com). Caddy obtains and renews a certificate for it.
+services:
+  app:
+    environment:
+      # Pin the app to loopback so it is reachable only through Caddy; PORT is
+      # never exposed to the network directly, even though it uses host networking.
+      BIND_ADDRESS: "127.0.0.1"
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    # Host networking so Caddy binds 80/443 on the host and can reach the app
+    # on 127.0.0.1:${PORT} (also host-networked, pinned to loopback above).
+    network_mode: host
+    env_file: .env
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates and ACME state survive restarts and rebuilds, so no new
+      # certificate is requested on each deploy.
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:
