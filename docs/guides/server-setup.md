@@ -86,7 +86,7 @@ npm start           # builds everything and starts on PORT
 
 ## 3c. Hosted play
 
-1. Build a release (`npm run package:release`) or download one, and copy it to your server.
+1. Build the project (`npm run build`) or download a release, and copy it to your server.
 2. Set `PUBLIC_URL=https://your-domain` and `SPOTIFY_CLIENT_ID` in `.env`, and register `https://your-domain/callback` in the Spotify dashboard.
 3. Run `npm start` behind a reverse proxy that terminates HTTPS and forwards both normal requests and WebSocket upgrades to `PORT`. For example, with Caddy:
 
@@ -122,7 +122,6 @@ Other commands:
 | `npm run validate` | Lint, type-check, test and build everything (same as CI). |
 | `npm test` | Unit and integration tests. |
 | `npm run build` | Builds the server to `dist/apps/server` and the web app to `dist/apps/web`. |
-| `npm run package:release` | Builds a self-contained `track-arcade-<version>.tar.gz`. |
 
 ### How it fits together
 

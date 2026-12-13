@@ -22,7 +22,6 @@
     "lint": "nx run-many -t lint",
     "typecheck": "nx run-many -t typecheck",
     "validate": "nx run-many -t lint typecheck test build",
-    "package:release": "./scripts/package-release.sh",
     "sandcastle": "npx tsx .sandcastle/main.mts"
   },
   "dependencies": {
