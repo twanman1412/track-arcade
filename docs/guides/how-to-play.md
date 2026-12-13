@@ -5,7 +5,7 @@ Track Arcade is a party game for a group in one room. A big screen plays songs f
 ## What you need
 
 - A computer connected to a TV or speakers, running Track Arcade (see the [setup guide](./server-setup.md)), with a Spotify Premium account.
-- A phone per player, on the same Wi-Fi for local play. Players need no app and no Spotify account.
+- A phone per player, on the same Wi-Fi as the computer. Players need no app and no Spotify account.
 
 ## Setting up a game
 

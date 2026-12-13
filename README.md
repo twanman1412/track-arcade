@@ -2,26 +2,25 @@
 
 A music party game for your Spotify playlists. A big screen plays the songs; everyone takes turns guessing on their phone whether each song came out **before** or **after** the year on screen.
 
-- **Party play:** the TV or laptop is the stage and plays the music. Players join by scanning a QR code. No app or Spotify account needed on phones.
+- **Shared-screen mode:** the TV or laptop is the stage and plays the music. Players join by scanning a QR code. No app or Spotify account needed on phones.
 - **Fair scoring:** the server keeps release years secret until each guess and checks every answer.
 - **Survives real life:** phones that lock or reload rejoin with their score. The host screen can reload too.
-- **Local or hosted:** run it on the computer next to the TV, or on a server with an HTTPS domain.
+- **Runs anywhere:** the same application runs on the computer next to the TV or on a server with an HTTPS domain; only the HTTPS layer differs.
 
 See [how to play](docs/guides/how-to-play.md) for the rules.
 
 ## Quick start
 
-You need Node.js 22+, a [Spotify app](docs/guides/server-setup.md#1-create-a-spotify-app) and Spotify Premium for the host.
+You need Docker (with the Compose plugin), a [Spotify app](docs/guides/server-setup.md#1-create-a-spotify-app) and Spotify Premium for the host.
 
 ```bash
 git clone git@github.com:twanman1412/track-arcade.git
 cd track-arcade
-npm install
 cp .env.dist .env   # set SPOTIFY_CLIENT_ID
-npm start
+docker compose up -d
 ```
 
-Open `http://127.0.0.1:3000` on the computer connected to the TV and choose **Host a game**. Phones join through the QR code.
+Open `http://127.0.0.1:3000` on the computer connected to the TV and choose **Host a game**. Phones join through the QR code. To serve it on a public HTTPS domain, add one more compose file — see the [setup guide](docs/guides/server-setup.md#4-add-https).
 
 Want to try it without Spotify? Set `DEMO_MODE=true` in `.env` to get a built-in demo playlist (no music).
 
@@ -43,7 +42,7 @@ An [Nx](https://nx.dev) monorepo:
 
 ## Roadmap
 
-See [ROADMAP.md](ROADMAP.md). Next up (v1.1): Remote Play and configurable game settings.
+See [ROADMAP.md](ROADMAP.md). Next up (v1.1): Remote mode and configurable game settings.
 
 ## License
 

@@ -1,11 +1,15 @@
 # Running Track Arcade
 
-Track Arcade is one server process. It serves the web app, the API and the live game connection on a single port. You can run it in two ways:
+Track Arcade is one server process. It serves the web app, the API and the live game connection on a single port.
 
-- **Local play:** on the computer connected to the TV. Phones on the same Wi-Fi join through the computer's network address.
-- **Hosted play:** on a server with a public HTTPS domain.
+Where it runs is an infrastructure concern: the same application runs on a computer in the living room (phones join over the local network) or on a server with a public domain. The only difference the application sees is whether HTTPS is available, because Spotify login and playback need a secure browser context ([ADR 0009](../adr/0009-two-layer-docker-compose-deployment.md)).
 
-You need **Node.js 22 or newer** and a **Spotify app** (below).
+You need **Docker** (with the Compose plugin), a **git checkout of this repository** and a **Spotify app** (below). Linux is the supported platform; see the [Mac and Windows note](#mac-and-windows).
+
+```bash
+git clone git@github.com:twanman1412/track-arcade.git
+cd track-arcade
+```
 
 ---
 
@@ -13,9 +17,8 @@ You need **Node.js 22 or newer** and a **Spotify app** (below).
 
 1. Go to the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) and click **Create app**.
 2. Under **Redirect URIs**, add every address the host screen will be opened on, followed by `/callback`:
-   - Local play (release build or `npm start`): `http://127.0.0.1:3000/callback`
-   - Development (`npm run dev`): `http://127.0.0.1:4200/callback`
-   - Hosted play: `https://arcade.example.com/callback`
+   - Running locally (and development): `http://127.0.0.1:3000/callback`
+   - With an HTTPS domain: `https://<your-domain>/callback`
 3. Under **Which API/SDKs are you planning to use?**, tick **Web API** and **Web Playback SDK**.
 4. Save, open **Settings** and copy the **Client ID**. Track Arcade does not need the client secret.
 
@@ -44,65 +47,73 @@ cp .env.dist .env
 | Variable | Required | Description |
 | :--- | :--- | :--- |
 | `SPOTIFY_CLIENT_ID` | Yes | Client ID of your Spotify app. |
+| `PUBLIC_URL` | With a domain | The address other devices use to reach the server, e.g. `https://arcade.example.com`. Used for the QR code and join link. When unset, the server uses `http://<detected network address>:<port>`. |
 | `PORT` | No | Port the server listens on. Default `3000`. |
-| `PUBLIC_URL` | Hosted only | Public HTTPS address, e.g. `https://arcade.example.com`. Used for the QR code and join link. Leave empty for local play. |
-| `DEMO_MODE` | No | `true` adds a built-in 20-song playlist that works without Spotify (no music). Useful for development and testing. |
+| `BIND_ADDRESS` | No | Which interface to listen on. Default is all interfaces. The HTTPS overlay sets it to `127.0.0.1` so the server is reachable only through Caddy. |
+| `DEMO_MODE` | No | `true` adds a built-in playlist that works without Spotify (no music). Useful for development and testing. |
 | `LOG_LEVEL` | No | `debug` for more detailed server logs. |
 
-The server reads `.env` from the directory it is started in. Plain environment variables work too.
+The application has no notion of "local" or "hosted": `PUBLIC_URL` is the one join-address setting, and `BIND_ADDRESS` is a plain networking setting.
 
 ---
 
-## 3a. Local play from a release
-
-1. Download `track-arcade-<version>.tar.gz` from the [GitHub releases](https://github.com/twanman1412/track-arcade/releases) and unpack it.
-2. In the unpacked folder, create `.env` as described above.
-3. Start it:
-
-   ```bash
-   npm start
-   ```
-
-4. The server prints two addresses:
-
-   ```
-   Host screen: http://127.0.0.1:3000
-   Phones join via http://192.168.1.20:3000
-   ```
-
-   Open the **host screen address on the computer connected to the TV**. It has to be `127.0.0.1` so Spotify accepts the login. The QR code in the lobby automatically uses the network address for phones.
-
-If phones can't connect, check that they're on the same Wi-Fi and that the computer's firewall allows incoming connections on the port.
-
-## 3b. Local play from source
+## 3. Run the app
 
 ```bash
-git clone git@github.com:twanman1412/track-arcade.git
-cd track-arcade
-npm install
-cp .env.dist .env   # then fill in SPOTIFY_CLIENT_ID
-npm start           # builds everything and starts on PORT
+docker compose up -d
 ```
 
-## 3c. Hosted play
+This builds the image from your checkout and runs the application with host networking, so it detects the machine's real network address. The server prints two addresses:
 
-1. Build the project (`npm run build`) or download a release, and copy it to your server.
-2. Set `PUBLIC_URL=https://your-domain` and `SPOTIFY_CLIENT_ID` in `.env`, and register `https://your-domain/callback` in the Spotify dashboard.
-3. Run `npm start` behind a reverse proxy that terminates HTTPS and forwards both normal requests and WebSocket upgrades to `PORT`. For example, with Caddy:
+```
+Host screen: http://127.0.0.1:3000
+Phones join via http://192.168.1.20:3000
+```
 
-   ```
-   arcade.example.com {
-       reverse_proxy 127.0.0.1:3000
-   }
-   ```
+Open the **host screen address on the computer connected to the TV** and choose **Host a game**. It has to be `127.0.0.1` so Spotify accepts the login. The QR code in the lobby automatically uses the network address for phones.
 
-   With nginx, forward the `Upgrade` and `Connection` headers so `/socket.io/` works.
+If phones can't connect, check that they're on the same Wi-Fi and that the computer's firewall allows incoming connections on the port.
 
 Rooms are kept in memory, so restarting the server ends all running games. Run a single instance.
 
 ---
 
-## 4. Development
+## 4. Add HTTPS
+
+To serve the game on a public domain, add the HTTPS overlay. It runs Caddy, which obtains certificates for the domain in `PUBLIC_URL` and sets `BIND_ADDRESS=127.0.0.1` so the application is reachable only through Caddy.
+
+1. Point your domain's DNS at the server and set `PUBLIC_URL=https://<your-domain>` in `.env`.
+2. Register `https://<your-domain>/callback` in the Spotify dashboard.
+3. Start both layers:
+
+   ```bash
+   docker compose -f compose.yaml -f compose.https.yaml up -d
+   ```
+
+An HTTPS domain is required for Remote mode (v1.1), because every player's own device then plays music and so needs a secure context.
+
+---
+
+## 5. Update
+
+Track the `master` branch and rebuild:
+
+```bash
+git pull
+docker compose up -d --build
+```
+
+Add `-f compose.yaml -f compose.https.yaml` when you run the HTTPS overlay. A release is a git tag plus release notes; there is no image to download. Every update restarts the server, which ends all running games.
+
+---
+
+## Mac and Windows
+
+Linux is the supported platform. On Mac and Windows, Docker Desktop's host networking is unreliable, so the server may not detect the machine's network address. Set `PUBLIC_URL` by hand to an address phones can reach. This is documented but untested.
+
+---
+
+## 6. Development
 
 ```bash
 npm install
@@ -110,10 +121,11 @@ cp .env.dist .env    # SPOTIFY_CLIENT_ID, optionally DEMO_MODE=true
 npm run dev
 ```
 
-- Open the host screen at `http://127.0.0.1:4200/host`.
-- Phones can join through `http://<your network address>:4200`. Vite forwards API and live-connection traffic to the server on `PORT`.
-- Server code reloads on save; the web app hot-reloads.
+- The NestJS server runs Vite as middleware, so the web app, API and sockets share one origin on `PORT` (3000), the same as in production ([ADR 0010](../adr/0010-single-origin-development-server.md)). Server code reloads on save; the web app hot-reloads.
+- Open the host screen at `http://127.0.0.1:3000/host`.
+- Phones can join through `http://<your network address>:3000`.
 - With `DEMO_MODE=true` you can play a full game without Spotify. Open phones in separate browser profiles or private windows: each browser keeps one player seat.
+- `npm run prod` builds the Docker image locally and runs it with your `.env`, so you can check the artifact that ships with one command.
 
 Other commands:
 
