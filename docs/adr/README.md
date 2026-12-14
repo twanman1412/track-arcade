@@ -14,3 +14,5 @@ This directory documents the significant architectural decisions made in the Tra
 | [0006-spotify-web-playback-sdk-and-premium-requirement.md](./0006-spotify-web-playback-sdk-and-premium-requirement.md) | Spotify Web Playback SDK & Premium Requirement for Remote Play | Accepted | 2026-10-25 |
 | [0007-server-side-playlist-loading.md](./0007-server-side-playlist-loading.md) | Server-Side Playlist Loading | Accepted | 2026-11-11 |
 | [0008-single-origin-server-and-runtime-config.md](./0008-single-origin-server-and-runtime-config.md) | Single-Origin Server and Runtime Configuration | Accepted | 2026-11-11 |
+| [0009-two-layer-docker-compose-deployment.md](./0009-two-layer-docker-compose-deployment.md) | Two-Layer Docker Compose Deployment, Built from Source | Accepted | 2026-12-12 |
+| [0010-single-origin-development-server.md](./0010-single-origin-development-server.md) | Single-Origin Development Server | Accepted | 2026-12-12 |

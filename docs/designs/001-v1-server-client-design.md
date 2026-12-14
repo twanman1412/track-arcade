@@ -4,9 +4,9 @@
 
 Track Arcade is a music party game played with Spotify playlists. The proof of concept (v0) was an Electron desktop app in which one machine handled the UI, the game state (in `localStorage`) and Spotify playback.
 
-v1 moves to an authoritative server with a web client, while keeping the v0 game. v1 supports **Party Play (Couch Mode)**: friends gather around a shared screen (TV, projector or laptop). The host screen logs in with Spotify, plays the music and shows the game. Players join on their phones with a room code and a nickname and take turns answering.
+v1 moves to an authoritative server with a web client, while keeping the v0 game. v1 supports **Shared-screen mode**: friends gather around a shared screen (TV, projector or laptop). The host screen logs in with Spotify, plays the music and shows the game. Players join on their phones with a room code and a nickname and take turns answering.
 
-Remote Play (everyone in a different place, each streaming the music) is planned for v1.1 (see the [roadmap](../../ROADMAP.md)).
+Remote mode (everyone in a different place, each streaming the music) is planned for v1.1 (see the [roadmap](../../ROADMAP.md)).
 
 ---
 
@@ -17,12 +17,12 @@ Remote Play (everyone in a different place, each streaming the music) is planned
 - **Authoritative backend:** rooms, turn order, scoring and track reveal live on the server. Clients only render the state the server sends.
 - **Host stage screen:** shows the room code, QR code, current song with the year hidden, the comparison year, whose turn it is and the scoreboard. The host plays by joining from their phone like everyone else.
 - **The v0 game, unchanged:** players take turns guessing whether each song came out before or after the comparison year (see §3.3).
-- **Local and hosted play:** one process serves everything on one port, and the same build runs on a living-room computer or behind an HTTPS domain.
-- **CI/CD:** `develop` and `master` branches, PR validation with GitHub Actions, and a self-contained release archive on GitHub Releases.
+- **Runs anywhere:** one process serves everything on one port, and the same application runs on a living-room computer or behind an HTTPS domain. Where it runs is an infrastructure concern ([ADR 0009](../adr/0009-two-layer-docker-compose-deployment.md)).
+- **CI/CD:** `develop` and `master` branches, PR validation with GitHub Actions, and releases as git tags with release notes on GitHub Releases.
 - **Documentation:** setup and self-hosting guide (including Spotify's limitations), rules, and an in-app "how to play".
 
 ### Non-Goals (later versions)
-- **Remote Play** (v1.1).
+- **Remote mode** (v1.1).
 - **Configurable game settings** such as target score and starting year (v1.1).
 - **Accounts, persistent profiles and leaderboards** (v2).
 - **Simultaneous guessing and other game modes** (v2).
@@ -54,10 +54,7 @@ Remote Play (everyone in a different place, each streaming the music) is planned
 ### 3.1 Single origin and runtime configuration
 The server serves the web app, `GET /api/config` and the Socket.IO endpoint from the same origin, so clients never need a configured server URL. `/api/config` returns the Spotify client ID, `PUBLIC_URL` (if hosted), the machine's LAN address and whether demo mode is on. One build therefore works everywhere ([ADR 0008](../adr/0008-single-origin-server-and-runtime-config.md)).
 
-The join link in the QR code is:
-- `PUBLIC_URL` when set (hosted play);
-- otherwise, if the host screen is open on `127.0.0.1`, the same port on the server's LAN address (local play);
-- otherwise the host screen's own origin.
+The application has one join-address setting, `PUBLIC_URL`: the address other devices use to reach the server, always used for the QR code and join link. When it is not set, the server uses `http://<detected network address>:<port>`. `BIND_ADDRESS` (which interface to listen on) is a plain networking setting; the application has no notion of "local" or "hosted" ([ADR 0009](../adr/0009-two-layer-docker-compose-deployment.md)).
 
 The host screen must run on `127.0.0.1` or HTTPS, because Spotify only accepts those redirect addresses and the PKCE login needs a secure browser context.
 
@@ -98,7 +95,7 @@ The host screen creates a Spotify Web Playback SDK device in the browser and sta
 
 ## 4. CI/CD & Delivery
 - `npm run validate` (lint, type-check, test, build) runs on every push and PR.
-- Version tags (`v*`) build `track-arcade-<version>.tar.gz`: the built server and web app, production `node_modules` and `.env.dist`, started with `npm start`.
+- The application ships as a Docker image built from a checkout of the repository; operators track `master` and rebuild to update. A release is a git tag plus release notes, with no attached build ([ADR 0009](../adr/0009-two-layer-docker-compose-deployment.md)).
 - The server is compiled with SWC (decorator metadata support for NestJS) and the web app with Vite.
 
 ## 5. Testing

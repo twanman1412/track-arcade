@@ -45,3 +45,36 @@ jobs:
             echo "Push detected: running checks across all projects"
             npx nx run-many -t lint typecheck test build
           fi
+
+  docker-image:
+    name: Docker Image Build & Smoke Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -t track-arcade:ci .
+
+      - name: Smoke test the container
+        run: |
+          docker run -d --name track-arcade-ci -e DEMO_MODE=true -p 3000:3000 track-arcade:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3000/api/config >/dev/null 2>&1; then
+              echo "Server is up"
+              break
+            fi
+            echo "Waiting for the server to start... ($i)"
+            sleep 2
+          done
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/api/config)
+          echo "GET /api/config -> $code"
+          test "$code" = "200"
+
+      - name: Container logs
+        if: always()
+        run: docker logs track-arcade-ci || true
+
+      - name: Stop the container
+        if: always()
+        run: docker rm -f track-arcade-ci || true

@@ -1,0 +1,8 @@
+services:
+  app:
+    build: .
+    env_file: .env
+    # Host networking so the server can detect the machine's real network address
+    # and phones on the same network can reach it through the QR code.
+    network_mode: host
+    restart: unless-stopped

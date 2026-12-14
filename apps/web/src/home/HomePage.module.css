@@ -5,6 +5,12 @@
   padding-block: var(--space-2xl) var(--space-xl);
 }
 
+.logo {
+  width: clamp(112px, 20vw, 160px);
+  height: auto;
+  margin: 0 auto calc(-1 * var(--space-md));
+}
+
 .title {
   font-size: clamp(40px, 8vw, 72px);
   font-weight: 800;

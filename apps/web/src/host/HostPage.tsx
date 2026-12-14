@@ -52,7 +52,7 @@ function HostGame({ config }: { config: ClientConfig }) {
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const joinBase = joinBaseUrl(config, window.location);
+  const joinBase = joinBaseUrl(config);
 
   async function run(action: () => Promise<unknown>) {
     setBusy(true);

@@ -1,0 +1,18 @@
+node_modules
+dist
+tmp
+.nx
+.git
+.github
+.sandcastle
+docs
+
+# Never bake local secrets into the image.
+.env
+.env.local
+.env.*.local
+
+# Logs and caches
+*.log
+.eslintcache
+coverage

@@ -60,13 +60,14 @@ export interface ServerToClientEvents {
   'room:closed': (payload: { reason: string }) => void;
 }
 
-/** Served by GET /api/config so one build works for local and hosted play. */
+/** Served by GET /api/config so one build works wherever the server runs. */
 export interface ClientConfig {
   spotifyClientId: string;
-  /** Public base URL when hosted (PUBLIC_URL), else null. */
-  publicUrl: string | null;
-  /** The server's LAN IPv4 address, used for the join link in local play. */
-  lanAddress: string | null;
+  /**
+   * The address other devices use to reach this server: PUBLIC_URL when set,
+   * otherwise the detected network address and port. The join link and QR code use it.
+   */
+  publicUrl: string;
   /** Demo mode: built-in playlist, no Spotify login or audio. For development and testing. */
   demoMode: boolean;
 }

@@ -9,6 +9,7 @@ export function HomePage() {
   return (
     <main className={ui.page}>
       <section className={styles.hero}>
+        <img className={styles.logo} src="/logo.svg" alt="" width={160} height={160} />
         <h1 className={styles.title}>
           Track <span className={styles.accent}>Arcade</span>
         </h1>

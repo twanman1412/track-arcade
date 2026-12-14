@@ -1,37 +1,37 @@
 # Track Arcade Roadmap
 
-## v0 (Proof of Concept)
+## v0 (Proof of Concept) ✅
 
 The initial proof-of-concept version of Track Arcade. A desktop application built with Electron and vanilla web technologies with local state management:
 
-- Spotify integration for music playback (PKCE auth flow in Electron)
-- Core game mode: Higher or Lower release year
-- Local multiplayer support on a single shared screen using `localStorage`
+- [x] Spotify integration for music playback (PKCE auth flow in Electron)
+- [x] Core game mode: Higher or Lower release year
+- [x] Local multiplayer support on a single shared screen using `localStorage`
 
 ---
 
-## v1 (Authoritative Server-Client Architecture, Party Play)
+## v1 (Authoritative Server-Client Architecture, Shared-screen mode) ✅
 
 Migrate the project into an Nx monorepo featuring an authoritative NestJS server and a decoupled React web client communicating over WebSockets.
 
 ### Core Features:
-- **Nx Monorepo Structure:** `apps/server` (NestJS), `apps/web` (React + Vite), and `libs/contracts` (shared types, events, DTOs).
-- **Authoritative Server Engine:** Real-time room lobbies, game state, scoring, and turn management managed securely on the server via WebSockets. The server fetches the playlist itself, so release years never reach any client before they are revealed.
-- **Party Play (Couch Mode):** Main host screen acts as a dedicated stage display (QR code, album art, comparison year, scoreboard) and plays the music, while players join on their mobile phones with room code + nickname to use as controllers.
-- **Local and Hosted Play:** The server serves the web client from a single origin. It runs either on a machine in the living room (phones join over the local network) or on a public HTTPS domain.
-- **Lightweight Ephemeral Nicknames:** Zero-friction room joins using room-scoped unique nicknames (no database accounts required for v1).
-- **Spotify Web Integration:** Browser-based PKCE authentication and Spotify Web Playback SDK playback on the host screen.
-- **CI/CD & Delivery:** GitHub Actions running lint, test, and build workflows across affected projects, with GitHub Releases bundling production artifacts.
-- **Guides & Tutorials:** Documentation for setting up and self-hosting the server (including Spotify Development Mode limitations), connecting clients, and an in-app gameplay guide.
+- [x] **Nx Monorepo Structure:** `apps/server` (NestJS), `apps/web` (React + Vite), and `libs/contracts` (shared types, events, DTOs).
+- [x] **Authoritative Server Engine:** Real-time room lobbies, game state, scoring, and turn management managed securely on the server via WebSockets. The server fetches the playlist itself, so release years never reach any client before they are revealed.
+- [x] **Shared-screen mode:** Main host screen acts as a dedicated stage display (QR code, album art, comparison year, scoreboard) and plays the music, while players join on their mobile phones with room code + nickname to use as controllers.
+- [x] **Runs anywhere:** The server serves the web client from a single origin. The same application runs on a machine in the living room (phones join over the local network) or on a public HTTPS domain; only the HTTPS layer differs.
+- [x] **Lightweight Ephemeral Nicknames:** Zero-friction room joins using room-scoped unique nicknames (no database accounts required for v1).
+- [x] **Spotify Web Integration:** Browser-based PKCE authentication and Spotify Web Playback SDK playback on the host screen.
+- [x] **CI/CD & Delivery:** GitHub Actions running lint, test, and build workflows across affected projects, with GitHub Releases cut from version tags after the Docker image builds.
+- [x] **Guides & Tutorials:** Documentation for setting up and self-hosting the server (including Spotify Development Mode limitations), connecting clients, and an in-app gameplay guide.
 
 ### Fixed Game Rules (v1):
 - The comparison year starts at 2000; the first player to 10 points wins, or the highest score when the playlist runs out.
 
 ---
 
-## v1.1 (Remote Play & Game Settings)
+## v1.1 (Remote mode & Game Settings)
 
-- **Remote Play (Online Mode):** Players join from separate locations; all players authenticate with Spotify Premium to enable synchronized audio streaming on each player's local device.
+- **Remote mode:** Players join from separate locations; all players authenticate with Spotify Premium to enable synchronized audio streaming on each player's local device. Because every player's device plays music, every device needs a secure context, so Remote mode requires HTTPS; the app offers it only in a secure context.
 - **Configurable Game Settings:** Host chooses the target score and the starting comparison year.
 
 ---
