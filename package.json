@@ -21,8 +21,7 @@
     "test": "nx run-many -t test",
     "lint": "nx run-many -t lint",
     "typecheck": "nx run-many -t typecheck",
-    "validate": "nx run-many -t lint typecheck test build",
-    "sandcastle": "npx tsx .sandcastle/main.mts"
+    "validate": "nx run-many -t lint typecheck test build"
   },
   "dependencies": {
     "@nestjs/common": "^11.2.8",
@@ -36,11 +35,6 @@
     "socket.io": "^4.8.4"
   },
   "devDependencies": {
-    "@ai-hero/sandcastle": "^0.19.0",
-    "qrcode.react": "^4.2.0",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "socket.io-client": "^4.8.4",
     "@eslint/js": "^9.8.0",
     "@nestjs/testing": "^11.2.8",
     "@nx/eslint": "^24.0.1",
@@ -77,6 +71,10 @@
     "jiti": "2.4.2",
     "jsonc-eslint-parser": "^2.1.0",
     "nx": "^24.0.1",
+    "qrcode.react": "^4.2.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "socket.io-client": "^4.8.4",
     "ts-jest": "^29.4.15",
     "ts-node": "10.9.1",
     "tslib": "^2.3.0",
