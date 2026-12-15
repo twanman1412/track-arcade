@@ -16,7 +16,7 @@ You need Docker (with the Compose plugin), a [Spotify app](docs/guides/server-se
 ```bash
 git clone git@github.com:twanman1412/track-arcade.git
 cd track-arcade
-cp .env.dist .env   # set SPOTIFY_CLIENT_ID
+cp .env.example .env   # set SPOTIFY_CLIENT_ID
 docker compose up -d
 ```
 
@@ -35,10 +35,17 @@ An [Nx](https://nx.dev) monorepo:
 | `apps/server` | NestJS server: game rules, rooms, Socket.IO gateway, Spotify playlist loading. Also serves the web app. |
 | `apps/web` | React + Vite web app: the host screen and the phone controller. |
 | `libs/contracts` | Types and events shared by server and web app. |
-| `docs/` | [Guides](docs/guides/), [architecture decisions](docs/adr/) and [design docs](docs/designs/). |
+| `docs/` | [Guides](docs/guides/), [feature specs](docs/specs/), [architecture decisions](docs/adr/) and the [v1 design doc](docs/designs/). |
 | `DESIGN.md` | Visual design system. |
 
-`npm run dev` starts both apps with live reload; `npm run validate` runs lint, type-checks, tests and builds, the same as CI.
+To work on it you need Node.js 22:
+
+```bash
+make dev-setup   # install dependencies, write .env with DEMO_MODE=true
+make dev         # server and web app on http://127.0.0.1:3000, with live reload
+```
+
+`make help` lists the other targets; `make lint`, `make test` and `make build` are what CI runs.
 
 ## Roadmap
 

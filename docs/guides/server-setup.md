@@ -41,7 +41,7 @@ These come from Spotify's rules for apps in Development Mode (since February 202
 Copy the example file and fill it in:
 
 ```bash
-cp .env.dist .env
+cp .env.example .env
 ```
 
 | Variable | Required | Description |
@@ -116,9 +116,8 @@ Linux is the supported platform. On Mac and Windows, Docker Desktop's host netwo
 ## 6. Development
 
 ```bash
-npm install
-cp .env.dist .env    # SPOTIFY_CLIENT_ID, optionally DEMO_MODE=true
-npm run dev
+make dev-setup   # npm ci, then writes .env from .env.example with DEMO_MODE=true
+make dev
 ```
 
 - The NestJS server runs Vite as middleware, so the web app, API and sockets share one origin on `PORT` (3000), the same as in production ([ADR 0010](../adr/0010-single-origin-development-server.md)). Server code reloads on save; the web app hot-reloads.
@@ -131,9 +130,12 @@ Other commands:
 
 | Command | What it does |
 | :--- | :--- |
-| `npm run validate` | Lint, type-check, test and build everything (same as CI). |
-| `npm test` | Unit and integration tests. |
-| `npm run build` | Builds the server to `dist/apps/server` and the web app to `dist/apps/web`. |
+| `make lint` | Lint, type-check and check formatting (Prettier). |
+| `make format` | Format everything with Prettier. |
+| `make test` | Unit and integration tests. |
+| `make build` | Builds the server to `dist/apps/server` and the web app to `dist/apps/web`. |
+
+CI runs `make lint`, `make test` and `make build`. `make help` lists every target.
 
 ### How it fits together
 

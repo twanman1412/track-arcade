@@ -49,7 +49,9 @@ export default [
             "**/*.cjs",
             "**/*.mjs"
         ],
-        // Override or add rules here
-        rules: {}
+        rules: {
+            // CODING_STANDARDS.md: braces everywhere, except a one-line guard clause.
+            curly: ['error', 'multi-line'],
+        },
     }
 ];

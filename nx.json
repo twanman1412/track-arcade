@@ -106,5 +106,26 @@
         "linter": "eslint"
       }
     }
+  },
+  "release": {
+    "projects": [
+      "track-arcade"
+    ],
+    "releaseTag": {
+      "pattern": "v{version}"
+    },
+    "version": {
+      "conventionalCommits": true
+    },
+    "changelog": {
+      "workspaceChangelog": {
+        "createRelease": false,
+        "file": "{workspaceRoot}/CHANGELOG.md"
+      },
+      "projectChangelogs": false
+    },
+    "conventionalCommits": {
+      "useCommitScope": false
+    }
   }
 }

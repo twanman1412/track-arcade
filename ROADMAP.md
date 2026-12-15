@@ -21,7 +21,7 @@ Migrate the project into an Nx monorepo featuring an authoritative NestJS server
 - [x] **Runs anywhere:** The server serves the web client from a single origin. The same application runs on a machine in the living room (phones join over the local network) or on a public HTTPS domain; only the HTTPS layer differs.
 - [x] **Lightweight Ephemeral Nicknames:** Zero-friction room joins using room-scoped unique nicknames (no database accounts required for v1).
 - [x] **Spotify Web Integration:** Browser-based PKCE authentication and Spotify Web Playback SDK playback on the host screen.
-- [x] **CI/CD & Delivery:** GitHub Actions running lint, test, and build workflows across affected projects, with GitHub Releases cut from version tags after the Docker image builds.
+- [x] **CI/CD & Delivery:** GitHub Actions running lint, test, build and a Docker image smoke test on every push, with release pull requests and GitHub Releases generated from Conventional Commits.
 - [x] **Guides & Tutorials:** Documentation for setting up and self-hosting the server (including Spotify Development Mode limitations), connecting clients, and an in-app gameplay guide.
 
 ### Fixed Game Rules (v1):
