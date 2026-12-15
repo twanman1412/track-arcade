@@ -1,182 +1,182 @@
 /* Phone controller: portrait, thumb-friendly. */
 
 .joinForm {
-  display: grid;
-  gap: var(--space-lg);
-  padding-top: var(--space-xl);
+    display: grid;
+    gap: var(--space-lg);
+    padding-top: var(--space-xl);
 }
 
 .joinForm h1 {
-  font-size: 36px;
-  font-weight: 800;
+    font-size: 36px;
+    font-weight: 800;
 }
 
 .codeInput {
-  font-family: var(--font-label);
-  font-size: 28px;
-  font-weight: 700;
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  text-align: center;
+    font-family: var(--font-label);
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    text-align: center;
 }
 
 .controller {
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  gap: var(--space-lg);
-  min-height: calc(100dvh - 2 * var(--space-xl));
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: var(--space-lg);
+    min-height: calc(100dvh - 2 * var(--space-xl));
 }
 
 .controllerHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-md);
-  padding: var(--space-md) var(--space-lg);
-  background: var(--surface-1);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--rounded-md);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-md);
+    padding: var(--space-md) var(--space-lg);
+    background: var(--surface-1);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--rounded-md);
 }
 
 .nickname {
-  font-family: var(--font-headline);
-  font-size: 22px;
-  font-weight: 700;
-  overflow-wrap: anywhere;
+    font-family: var(--font-headline);
+    font-size: 22px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
 }
 
 .myScore {
-  display: grid;
-  justify-items: end;
+    display: grid;
+    justify-items: end;
 }
 
 .myScoreValue {
-  font-family: var(--font-label);
-  font-size: 32px;
-  font-weight: 700;
-  line-height: 1;
+    font-family: var(--font-label);
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1;
 }
 
 .controllerBody {
-  display: grid;
-  align-content: center;
+    display: grid;
+    align-content: center;
 }
 
 .message,
 .yourTurn {
-  display: grid;
-  gap: var(--space-sm);
-  text-align: center;
+    display: grid;
+    gap: var(--space-sm);
+    text-align: center;
 }
 
 .message h2,
 .yourTurn h2 {
-  font-size: 28px;
+    font-size: 28px;
 }
 
 .yourTurn h2 {
-  color: var(--highlight);
+    color: var(--highlight);
 }
 
 .year {
-  font-family: var(--font-label);
-  font-size: 72px;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--highlight);
+    font-family: var(--font-label);
+    font-size: 72px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--highlight);
 }
 
 .result {
-  font-family: var(--font-headline);
-  font-size: 36px;
-  font-weight: 800;
+    font-family: var(--font-headline);
+    font-size: 36px;
+    font-weight: 800;
 }
 
 .correct {
-  color: var(--correct);
+    color: var(--correct);
 }
 
 .wrong {
-  color: var(--incorrect);
+    color: var(--incorrect);
 }
 
 .winner {
-  color: var(--highlight);
-  text-shadow: 0 0 32px rgba(255, 184, 0, 0.5);
+    color: var(--highlight);
+    text-shadow: 0 0 32px rgba(255, 184, 0, 0.5);
 }
 
 .dock {
-  display: grid;
-  gap: var(--space-md);
-  text-align: center;
-  padding-bottom: var(--space-sm);
+    display: grid;
+    gap: var(--space-md);
+    text-align: center;
+    padding-bottom: var(--space-sm);
 }
 
 .duel {
-  display: grid;
-  gap: var(--space-md);
+    display: grid;
+    gap: var(--space-md);
 }
 
 .duelButton {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-xs);
-  min-height: 112px;
-  border-radius: var(--rounded-full);
-  background: var(--surface-1);
-  color: var(--text-high);
-  border: 2px solid;
-  cursor: pointer;
-  transition:
-    transform 120ms ease,
-    box-shadow 160ms ease,
-    opacity 160ms ease;
-  align-content: center;
+    display: grid;
+    justify-items: center;
+    gap: var(--space-xs);
+    min-height: 112px;
+    border-radius: var(--rounded-full);
+    background: var(--surface-1);
+    color: var(--text-high);
+    border: 2px solid;
+    cursor: pointer;
+    transition:
+        transform 120ms ease,
+        box-shadow 160ms ease,
+        opacity 160ms ease;
+    align-content: center;
 }
 
 .duelButton:active:not(:disabled) {
-  transform: scale(0.97);
+    transform: scale(0.97);
 }
 
 .duelButton:disabled:not(.chosen) {
-  opacity: 0.35;
+    opacity: 0.35;
 }
 
 .before {
-  border-color: var(--before);
-  box-shadow: 0 0 20px rgba(157, 78, 221, 0.3);
+    border-color: var(--before);
+    box-shadow: 0 0 20px rgba(157, 78, 221, 0.3);
 }
 
 .after {
-  border-color: var(--after);
-  box-shadow: 0 0 20px rgba(34, 211, 238, 0.3);
+    border-color: var(--after);
+    box-shadow: 0 0 20px rgba(34, 211, 238, 0.3);
 }
 
 .chosen.before {
-  background: var(--before);
+    background: var(--before);
 }
 
 .chosen.after {
-  background: var(--after);
-  color: var(--canvas);
+    background: var(--after);
+    color: var(--canvas);
 }
 
 .duelLabel {
-  font-family: var(--font-label);
-  font-size: 28px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+    font-family: var(--font-label);
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
 }
 
 .duelYear {
-  font-family: var(--font-label);
-  font-size: 16px;
-  font-weight: 600;
-  opacity: 0.8;
+    font-family: var(--font-label);
+    font-size: 16px;
+    font-weight: 600;
+    opacity: 0.8;
 }
 
 /* Headline fonts draw check marks oddly; use the system font for icons. */
 .icon {
-  font-family: system-ui, sans-serif;
+    font-family: system-ui, sans-serif;
 }

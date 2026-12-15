@@ -4,7 +4,6 @@ tmp
 .nx
 .git
 .github
-.sandcastle
 docs
 
 # Never bake local secrets into the image.

@@ -9,7 +9,7 @@ services:
     environment:
       # Pin the app to loopback so it is reachable only through Caddy; PORT is
       # never exposed to the network directly, even though it uses host networking.
-      BIND_ADDRESS: "127.0.0.1"
+      BIND_ADDRESS: '127.0.0.1'
 
   caddy:
     image: caddy:2-alpine

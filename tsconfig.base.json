@@ -10,25 +10,15 @@
     "importHelpers": true,
     "target": "es2022",
     "module": "esnext",
-    "lib": [
-      "es2022",
-      "dom"
-    ],
+    "lib": ["es2022", "dom"],
     "skipLibCheck": true,
     "skipDefaultLibCheck": true,
     "baseUrl": ".",
     "paths": {
-      "@track-arcade/contracts": [
-        "libs/contracts/src/index.ts"
-      ]
+      "@track-arcade/contracts": ["libs/contracts/src/index.ts"]
     },
     "strict": true,
     "esModuleInterop": true
   },
-  "exclude": [
-    "node_modules",
-    "tmp",
-    "dist",
-    "out"
-  ]
+  "exclude": ["node_modules", "tmp", "dist", "out"]
 }

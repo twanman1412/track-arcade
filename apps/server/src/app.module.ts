@@ -7,16 +7,11 @@ import { SpotifyService } from './spotify/spotify.service';
 
 @Module({})
 export class AppModule {
-  static forRoot(config: AppConfig): DynamicModule {
-    return {
-      module: AppModule,
-      controllers: [ConfigController],
-      providers: [
-        { provide: APP_CONFIG, useValue: config },
-        RoomsService,
-        SpotifyService,
-        GameGateway,
-      ],
-    };
-  }
+    static forRoot(config: AppConfig): DynamicModule {
+        return {
+            module: AppModule,
+            controllers: [ConfigController],
+            providers: [{ provide: APP_CONFIG, useValue: config }, RoomsService, SpotifyService, GameGateway],
+        };
+    }
 }

@@ -2,61 +2,53 @@ name: CI
 
 on:
   push:
-    branches:
-      - develop
-      - master
+    branches: ['**']
   pull_request:
-    branches:
-      - develop
-      - master
+
+permissions:
+  contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  NX_NO_CLOUD: true
+
 jobs:
-  build-and-test:
-    name: Lint, Test, and Build
+  lint:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
-          cache: 'npm'
+          cache: npm
+      - run: npm ci
+      - run: make lint
 
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Run checks
-        run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            echo "Pull request detected: running nx affected against base origin/${{ github.base_ref }}"
-            npx nx affected -t lint typecheck test build --base="origin/${{ github.base_ref }}" || {
-              echo "nx affected failed or base ref unavailable; falling back to nx run-many"
-              npx nx run-many -t lint typecheck test build
-            }
-          else
-            echo "Push detected: running checks across all projects"
-            npx nx run-many -t lint typecheck test build
-          fi
-
-  docker-image:
-    name: Docker Image Build & Smoke Test
+  build-test:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: make build
+      - run: make test
 
-      - name: Build Docker image
+  docker-image:
+    name: Docker image build and smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the Docker image
         run: docker build -t track-arcade:ci .
 
-      - name: Smoke test the container
+      - name: Smoke-test the container
         run: |
           docker run -d --name track-arcade-ci -e DEMO_MODE=true -p 3000:3000 track-arcade:ci
           for i in $(seq 1 30); do

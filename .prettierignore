@@ -1,0 +1,10 @@
+# Generated or managed by tools
+package-lock.json
+CHANGELOG.md
+/.nx/
+/dist/
+/coverage/
+/out/
+
+# Prose is formatted by hand
+*.md

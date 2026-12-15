@@ -1,123 +1,120 @@
 /* Design tokens: see DESIGN.md. */
 :root {
-  --canvas: #0b0c10;
-  --surface-1: #12141a;
-  --surface-2: #1b1e26;
-  --surface-3: #262b36;
-  --primary: #9d4edd;
-  --on-primary: #ffffff;
-  --before: #9d4edd;
-  --after: #22d3ee;
-  --correct: #00e676;
-  --incorrect: #ff3366;
-  --highlight: #ffb800;
-  --spotify-green: #1db954;
-  --on-spotify-green: #0b0c10;
-  --text-high: #ffffff;
-  --text-medium: #a0a6b2;
-  --text-muted: #5a606e;
-  --border-subtle: rgba(255, 255, 255, 0.06);
-  --border-glass: rgba(255, 255, 255, 0.08);
-  --border-ghost: rgba(255, 255, 255, 0.2);
+    --canvas: #0b0c10;
+    --surface-1: #12141a;
+    --surface-2: #1b1e26;
+    --surface-3: #262b36;
+    --primary: #9d4edd;
+    --on-primary: #ffffff;
+    --before: #9d4edd;
+    --after: #22d3ee;
+    --correct: #00e676;
+    --incorrect: #ff3366;
+    --highlight: #ffb800;
+    --spotify-green: #1db954;
+    --on-spotify-green: #0b0c10;
+    --text-high: #ffffff;
+    --text-medium: #a0a6b2;
+    --text-muted: #5a606e;
+    --border-subtle: rgba(255, 255, 255, 0.06);
+    --border-glass: rgba(255, 255, 255, 0.08);
+    --border-ghost: rgba(255, 255, 255, 0.2);
 
-  --font-headline: 'Syne', system-ui, sans-serif;
-  --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
-  --font-label: 'Space Grotesk', ui-monospace, system-ui, sans-serif;
+    --font-headline: 'Syne', system-ui, sans-serif;
+    --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-label: 'Space Grotesk', ui-monospace, system-ui, sans-serif;
 
-  --rounded-sm: 0.5rem;
-  --rounded: 1rem;
-  --rounded-md: 1.5rem;
-  --rounded-full: 9999px;
+    --rounded-sm: 0.5rem;
+    --rounded: 1rem;
+    --rounded-md: 1.5rem;
+    --rounded-full: 9999px;
 
-  --space-xs: 0.25rem;
-  --space-sm: 0.5rem;
-  --space-md: 1rem;
-  --space-lg: 1.5rem;
-  --space-xl: 2rem;
-  --space-2xl: 3rem;
+    --space-xs: 0.25rem;
+    --space-sm: 0.5rem;
+    --space-md: 1rem;
+    --space-lg: 1.5rem;
+    --space-xl: 2rem;
+    --space-2xl: 3rem;
 
-  --shadow-elevated: 0 12px 32px -4px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.12);
-  --glow-correct: 0 0 28px rgba(0, 230, 118, 0.45);
-  --glow-incorrect: 0 0 28px rgba(255, 51, 102, 0.45);
-  --glow-winner: 0 0 32px rgba(255, 184, 0, 0.5);
+    --shadow-elevated: 0 12px 32px -4px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.12);
+    --glow-correct: 0 0 28px rgba(0, 230, 118, 0.45);
+    --glow-incorrect: 0 0 28px rgba(255, 51, 102, 0.45);
+    --glow-winner: 0 0 32px rgba(255, 184, 0, 0.5);
 
-  color-scheme: dark;
+    color-scheme: dark;
 }
 
 *,
 *::before,
 *::after {
-  box-sizing: border-box;
+    box-sizing: border-box;
 }
 
 html,
 body {
-  margin: 0;
-  min-height: 100%;
-  background: var(--canvas);
-  color: var(--text-high);
-  font-family: var(--font-body);
-  font-size: 16px;
-  line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
+    margin: 0;
+    min-height: 100%;
+    background: var(--canvas);
+    color: var(--text-high);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
 }
 
 body {
-  /* Ambient violet glow behind the stage. */
-  background:
-    radial-gradient(60rem 40rem at 50% -10%, rgba(157, 78, 221, 0.15), transparent 70%),
-    var(--canvas);
-  background-attachment: fixed;
+    /* Ambient violet glow behind the stage. */
+    background: radial-gradient(60rem 40rem at 50% -10%, rgba(157, 78, 221, 0.15), transparent 70%), var(--canvas);
+    background-attachment: fixed;
 }
 
 #root {
-  min-height: 100dvh;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
-    env(safe-area-inset-left);
+    min-height: 100dvh;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
 h1,
 h2,
 h3 {
-  font-family: var(--font-headline);
-  margin: 0;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
+    font-family: var(--font-headline);
+    margin: 0;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
 }
 
 p {
-  margin: 0;
+    margin: 0;
 }
 
 a {
-  color: inherit;
+    color: inherit;
 }
 
 img {
-  max-width: 100%;
-  display: block;
+    max-width: 100%;
+    display: block;
 }
 
 :focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 3px;
+    outline: 2px solid var(--primary);
+    outline-offset: 3px;
 }
 
 .visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
 }
