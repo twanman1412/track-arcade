@@ -4,14 +4,14 @@ import { APP_CONFIG, AppConfig, joinAddress } from './app-config';
 
 @Controller('api')
 export class ConfigController {
-  constructor(@Inject(APP_CONFIG) private readonly config: AppConfig) {}
+    constructor(@Inject(APP_CONFIG) private readonly config: AppConfig) {}
 
-  @Get('config')
-  getConfig(): ClientConfig {
-    return {
-      spotifyClientId: this.config.spotifyClientId,
-      publicUrl: joinAddress(this.config),
-      demoMode: this.config.demoMode,
-    };
-  }
+    @Get('config')
+    getConfig(): ClientConfig {
+        return {
+            spotifyClientId: this.config.spotifyClientId,
+            publicUrl: joinAddress(this.config),
+            demoMode: this.config.demoMode,
+        };
+    }
 }
