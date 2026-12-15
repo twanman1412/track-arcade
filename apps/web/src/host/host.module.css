@@ -1,489 +1,489 @@
 /* Host screen: designed for a TV or laptop viewed from a few meters away. */
 
 .host {
-  display: grid;
-  gap: var(--space-xl);
-  font-size: 18px;
+    display: grid;
+    gap: var(--space-xl);
+    font-size: 18px;
 }
 
 .hostHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-md);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
 }
 
 .brand {
-  background: none;
-  border: 0;
-  padding: 0;
-  color: var(--text-high);
-  font-family: var(--font-headline);
-  font-size: 28px;
-  font-weight: 800;
-  cursor: pointer;
+    background: none;
+    border: 0;
+    padding: 0;
+    color: var(--text-high);
+    font-family: var(--font-headline);
+    font-size: 28px;
+    font-weight: 800;
+    cursor: pointer;
 }
 
 .brand span {
-  color: var(--primary);
+    color: var(--primary);
 }
 
 .headerCode {
-  font-family: var(--font-label);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--text-medium);
+    font-family: var(--font-label);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--text-medium);
 }
 
 .notice {
-  text-align: center;
-  padding: var(--space-md);
+    text-align: center;
+    padding: var(--space-md);
 }
 
 .playbackBar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-md);
-  padding: var(--space-md) var(--space-lg);
-  border-radius: var(--rounded-md);
-  background: rgba(18, 20, 26, 0.72);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-md);
+    padding: var(--space-md) var(--space-lg);
+    border-radius: var(--rounded-md);
+    background: rgba(18, 20, 26, 0.72);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.15);
 }
 
 /* Setup */
 
 .setup {
-  display: grid;
-  gap: var(--space-lg);
-  max-width: 960px;
+    display: grid;
+    gap: var(--space-lg);
+    max-width: 960px;
 }
 
 .setupHeader {
-  display: grid;
-  gap: var(--space-sm);
+    display: grid;
+    gap: var(--space-sm);
 }
 
 .setupHeader h1 {
-  font-size: clamp(32px, 5vw, 48px);
+    font-size: clamp(32px, 5vw, 48px);
 }
 
 .setupCard {
-  display: grid;
-  gap: var(--space-md);
-  justify-items: start;
+    display: grid;
+    gap: var(--space-md);
+    justify-items: start;
 }
 
 .pickerHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  width: 100%;
-  gap: var(--space-md);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    gap: var(--space-md);
 }
 
 .playlistGrid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  width: 100%;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: var(--space-md);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: var(--space-md);
 }
 
 .playlistTile {
-  display: grid;
-  gap: var(--space-xs);
-  width: 100%;
-  padding: var(--space-sm);
-  background: var(--surface-2);
-  border: 1.5px solid transparent;
-  border-radius: var(--rounded);
-  color: var(--text-high);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition:
-    border-color 160ms ease,
-    transform 120ms ease;
+    display: grid;
+    gap: var(--space-xs);
+    width: 100%;
+    padding: var(--space-sm);
+    background: var(--surface-2);
+    border: 1.5px solid transparent;
+    border-radius: var(--rounded);
+    color: var(--text-high);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition:
+        border-color 160ms ease,
+        transform 120ms ease;
 }
 
 .playlistTile:hover:not(:disabled) {
-  border-color: var(--primary);
-  transform: translateY(-2px);
+    border-color: var(--primary);
+    transform: translateY(-2px);
 }
 
 .playlistTile:disabled {
-  opacity: 0.5;
-  cursor: wait;
+    opacity: 0.5;
+    cursor: wait;
 }
 
 .playlistImage {
-  display: block;
-  width: 100%;
-  aspect-ratio: 1;
-  object-fit: cover;
-  border-radius: var(--rounded-sm);
-  background: var(--surface-3);
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: var(--rounded-sm);
+    background: var(--surface-3);
 }
 
 .playlistName {
-  font-weight: 600;
-  font-size: 15px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+    font-weight: 600;
+    font-size: 15px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .linkForm {
-  display: grid;
-  gap: var(--space-md);
-  width: 100%;
-  justify-items: start;
+    display: grid;
+    gap: var(--space-md);
+    width: 100%;
+    justify-items: start;
 }
 
 /* Lobby */
 
 .lobby {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
-  gap: var(--space-xl);
-  align-items: start;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: var(--space-xl);
+    align-items: start;
 }
 
 .joinPanel {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-md);
-  text-align: center;
+    display: grid;
+    justify-items: center;
+    gap: var(--space-md);
+    text-align: center;
 }
 
 .qr {
-  padding: var(--space-md);
-  background: #fff;
-  border-radius: var(--rounded);
-  line-height: 0;
+    padding: var(--space-md);
+    background: #fff;
+    border-radius: var(--rounded);
+    line-height: 0;
 }
 
 .qr svg {
-  width: min(240px, 60vw);
-  height: auto;
+    width: min(240px, 60vw);
+    height: auto;
 }
 
 .roomCode {
-  font-family: var(--font-headline);
-  font-size: clamp(48px, 7vw, 80px);
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  line-height: 1;
-  color: var(--highlight);
-  word-break: break-all;
+    font-family: var(--font-headline);
+    font-size: clamp(48px, 7vw, 80px);
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    line-height: 1;
+    color: var(--highlight);
+    word-break: break-all;
 }
 
 .joinUrl {
-  color: var(--text-medium);
+    color: var(--text-medium);
 }
 
 .joinUrl strong {
-  color: var(--text-high);
-  font-family: var(--font-label);
+    color: var(--text-high);
+    font-family: var(--font-label);
 }
 
 .lobbyPlayers {
-  display: grid;
-  gap: var(--space-xl);
-  justify-items: start;
+    display: grid;
+    gap: var(--space-xl);
+    justify-items: start;
 }
 
 .chips {
-  list-style: none;
-  margin: var(--space-sm) 0 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
+    list-style: none;
+    margin: var(--space-sm) 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
 }
 
 .chip {
-  padding: var(--space-sm) var(--space-lg);
-  border-radius: var(--rounded-full);
-  background: var(--surface-3);
-  font-weight: 600;
-  animation: pop-in 300ms ease-out;
+    padding: var(--space-sm) var(--space-lg);
+    border-radius: var(--rounded-full);
+    background: var(--surface-3);
+    font-weight: 600;
+    animation: pop-in 300ms ease-out;
 }
 
 @keyframes pop-in {
-  from {
-    transform: scale(0.6);
-    opacity: 0;
-  }
+    from {
+        transform: scale(0.6);
+        opacity: 0;
+    }
 }
 
 /* Stage */
 
 .stage {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
-  gap: var(--space-xl);
-  align-items: start;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+    gap: var(--space-xl);
+    align-items: start;
 }
 
 .stageMain {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-lg);
-  text-align: center;
+    display: grid;
+    justify-items: center;
+    gap: var(--space-lg);
+    text-align: center;
 }
 
 .turnTitle {
-  font-size: clamp(28px, 4vw, 44px);
+    font-size: clamp(28px, 4vw, 44px);
 }
 
 .activeName {
-  color: var(--highlight);
+    color: var(--highlight);
 }
 
 .before {
-  color: var(--before);
-  text-transform: uppercase;
+    color: var(--before);
+    text-transform: uppercase;
 }
 
 .after {
-  color: var(--after);
-  text-transform: uppercase;
+    color: var(--after);
+    text-transform: uppercase;
 }
 
 .comparison {
-  display: grid;
-  gap: var(--space-xs);
+    display: grid;
+    gap: var(--space-xs);
 }
 
 .comparisonYear {
-  font-family: var(--font-label);
-  font-size: clamp(80px, 12vw, 140px);
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.04em;
-  color: var(--highlight);
+    font-family: var(--font-label);
+    font-size: clamp(80px, 12vw, 140px);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    color: var(--highlight);
 }
 
 .songCard {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-lg);
-  width: min(100%, 720px);
-  padding: var(--space-lg);
-  background: var(--surface-2);
-  border-radius: var(--rounded-md);
-  box-shadow: var(--shadow-elevated);
-  text-align: left;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-lg);
+    width: min(100%, 720px);
+    padding: var(--space-lg);
+    background: var(--surface-2);
+    border-radius: var(--rounded-md);
+    box-shadow: var(--shadow-elevated);
+    text-align: left;
 }
 
 .artwork {
-  width: clamp(96px, 12vw, 160px);
-  aspect-ratio: 1;
-  object-fit: cover;
-  border-radius: var(--rounded-sm);
-  background: var(--surface-3);
-  display: grid;
-  place-items: center;
-  font-size: 48px;
-  color: var(--text-muted);
+    width: clamp(96px, 12vw, 160px);
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: var(--rounded-sm);
+    background: var(--surface-3);
+    display: grid;
+    place-items: center;
+    font-size: 48px;
+    color: var(--text-muted);
 }
 
 .songInfo {
-  display: grid;
-  gap: var(--space-xs);
-  min-width: 0;
+    display: grid;
+    gap: var(--space-xs);
+    min-width: 0;
 }
 
 .songName {
-  font-size: clamp(22px, 2.6vw, 32px);
-  overflow-wrap: anywhere;
+    font-size: clamp(22px, 2.6vw, 32px);
+    overflow-wrap: anywhere;
 }
 
 .songArtist {
-  color: var(--text-medium);
-  font-size: 20px;
+    color: var(--text-medium);
+    font-size: 20px;
 }
 
 .yearBadge {
-  position: relative;
-  width: 7.5rem;
-  height: 5rem;
-  perspective: 600px;
+    position: relative;
+    width: 7.5rem;
+    height: 5rem;
+    perspective: 600px;
 }
 
 .yearFront,
 .yearBack {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  border-radius: var(--rounded);
-  font-family: var(--font-label);
-  font-weight: 700;
-  backface-visibility: hidden;
-  transition: transform 500ms ease;
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    border-radius: var(--rounded);
+    font-family: var(--font-label);
+    font-weight: 700;
+    backface-visibility: hidden;
+    transition: transform 500ms ease;
 }
 
 .yearFront {
-  font-size: 48px;
-  color: var(--primary);
-  background: var(--surface-1);
-  border: 1.5px solid var(--primary);
-  box-shadow: 0 0 24px rgba(157, 78, 221, 0.35);
+    font-size: 48px;
+    color: var(--primary);
+    background: var(--surface-1);
+    border: 1.5px solid var(--primary);
+    box-shadow: 0 0 24px rgba(157, 78, 221, 0.35);
 }
 
 .yearBack {
-  font-size: 40px;
-  color: var(--canvas);
-  background: var(--highlight);
-  transform: rotateY(180deg);
+    font-size: 40px;
+    color: var(--canvas);
+    background: var(--highlight);
+    transform: rotateY(180deg);
 }
 
 .yearBadgeRevealed .yearFront {
-  transform: rotateY(-180deg);
+    transform: rotateY(-180deg);
 }
 
 .yearBadgeRevealed .yearBack {
-  transform: rotateY(0deg);
+    transform: rotateY(0deg);
 }
 
 .revealFooter {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-md);
+    display: grid;
+    justify-items: center;
+    gap: var(--space-md);
 }
 
 .resultBanner {
-  font-family: var(--font-headline);
-  font-size: clamp(24px, 3vw, 36px);
-  font-weight: 700;
-  padding: var(--space-sm) var(--space-xl);
-  border-radius: var(--rounded-full);
-  animation: pop-in 300ms ease-out;
+    font-family: var(--font-headline);
+    font-size: clamp(24px, 3vw, 36px);
+    font-weight: 700;
+    padding: var(--space-sm) var(--space-xl);
+    border-radius: var(--rounded-full);
+    animation: pop-in 300ms ease-out;
 }
 
 .resultCorrect {
-  color: var(--correct);
-  box-shadow: var(--glow-correct);
+    color: var(--correct);
+    box-shadow: var(--glow-correct);
 }
 
 .resultWrong {
-  color: var(--incorrect);
-  box-shadow: var(--glow-incorrect);
+    color: var(--incorrect);
+    box-shadow: var(--glow-incorrect);
 }
 
 /* Scoreboard */
 
 .scoreboard {
-  display: grid;
-  gap: var(--space-md);
+    display: grid;
+    gap: var(--space-md);
 }
 
 .scoreboardHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--space-md);
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-md);
 }
 
 .scoreList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--space-sm);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-sm);
 }
 
 .scoreRow {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-md);
-  padding: var(--space-sm) var(--space-md);
-  border-radius: var(--rounded);
-  border: 1.5px solid transparent;
-  background: var(--surface-2);
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-md);
+    padding: var(--space-sm) var(--space-md);
+    border-radius: var(--rounded);
+    border: 1.5px solid transparent;
+    background: var(--surface-2);
 }
 
 .scoreRowActive {
-  border-color: var(--highlight);
+    border-color: var(--highlight);
 }
 
 .scoreRowWinner {
-  border-color: var(--highlight);
-  box-shadow: var(--glow-winner);
+    border-color: var(--highlight);
+    box-shadow: var(--glow-winner);
 }
 
 .dotOnline,
 .dotOffline {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--correct);
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--correct);
 }
 
 .dotOffline {
-  background: var(--incorrect);
+    background: var(--incorrect);
 }
 
 .scoreName {
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .scoreValue {
-  font-family: var(--font-label);
-  font-size: 32px;
-  font-weight: 700;
+    font-family: var(--font-label);
+    font-size: 32px;
+    font-weight: 700;
 }
 
 /* Game over */
 
 .gameOver {
-  padding-block: var(--space-2xl);
+    padding-block: var(--space-2xl);
 }
 
 .winner {
-  font-size: clamp(40px, 6vw, 72px);
-  font-weight: 800;
-  color: var(--highlight);
-  text-shadow: 0 0 32px rgba(255, 184, 0, 0.5);
-  animation: pop-in 500ms ease-out;
+    font-size: clamp(40px, 6vw, 72px);
+    font-weight: 800;
+    color: var(--highlight);
+    text-shadow: 0 0 32px rgba(255, 184, 0, 0.5);
+    animation: pop-in 500ms ease-out;
 }
 
 .gameOverActions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-md);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-md);
 }
 
 @media (max-width: 900px) {
-  .lobby,
-  .stage {
-    grid-template-columns: 1fr;
-  }
+    .lobby,
+    .stage {
+        grid-template-columns: 1fr;
+    }
 
-  .songCard {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
+    .songCard {
+        grid-template-columns: auto minmax(0, 1fr);
+    }
 
-  .yearBadge {
-    grid-column: 1 / -1;
-    justify-self: center;
-  }
+    .yearBadge {
+        grid-column: 1 / -1;
+        justify-self: center;
+    }
 }
 
 /* Headline fonts draw check marks oddly; use the system font for icons. */
 .icon {
-  font-family: system-ui, sans-serif;
+    font-family: system-ui, sans-serif;
 }
