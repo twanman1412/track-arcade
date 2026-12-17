@@ -103,6 +103,7 @@ export class GameGateway implements OnGatewayInit, OnGatewayDisconnect {
         });
     }
 
+    /** Replaces the room's game settings between games and sends everyone the new state. */
     @SubscribeMessage('host:settings')
     changeSettings(@ConnectedSocket() client: GameSocket, @MessageBody() body: unknown): Promise<Ack> {
         return this.handle(() => {
@@ -123,6 +124,7 @@ export class GameGateway implements OnGatewayInit, OnGatewayDisconnect {
                 this.server.to(socketIds).emit('player:removed', { reason: PLAYER_REMOVED_REASON });
                 this.server.in(socketIds).socketsLeave(room.code);
             }
+
             this.broadcast(room.code);
         });
     }
