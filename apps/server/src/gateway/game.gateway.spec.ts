@@ -1,5 +1,12 @@
 import { INestApplication } from '@nestjs/common';
-import { Ack, ClientToServerEvents, RoomState, ServerToClientEvents } from '@track-arcade/contracts';
+import {
+    Ack,
+    ClientToServerEvents,
+    DEFAULT_GAME_SETTINGS,
+    GameSettings,
+    RoomState,
+    ServerToClientEvents,
+} from '@track-arcade/contracts';
 import { AddressInfo } from 'node:net';
 import { io, Socket } from 'socket.io-client';
 import { loadConfig } from '../config/app-config';
@@ -27,10 +34,14 @@ describe('GameGateway (integration)', () => {
         await app.close();
     });
 
-    async function connect(): Promise<Client & { states: RoomState[] }> {
-        const socket = io(url, { transports: ['websocket'], forceNew: true }) as Client & { states: RoomState[] };
+    type TestClient = Client & { states: RoomState[]; removals: string[] };
+
+    async function connect(): Promise<TestClient> {
+        const socket = io(url, { transports: ['websocket'], forceNew: true }) as TestClient;
         socket.states = [];
+        socket.removals = [];
         socket.on('room:state', (state) => socket.states.push(state));
+        socket.on('player:removed', ({ reason }) => socket.removals.push(reason));
         clients.push(socket);
         await new Promise<void>((resolve) => socket.on('connect', () => resolve()));
         return socket;
@@ -55,11 +66,12 @@ describe('GameGateway (integration)', () => {
         throw new Error('Expected state never arrived');
     }
 
-    async function setUpGame() {
+    async function setUpGame(settings?: GameSettings) {
         const host = await connect();
         const created = await call<{ code: string; hostToken: string }>(host, 'host:create', {
             playlistId: 'demo',
             accessToken: 'unused',
+            settings,
         });
         if (!created.ok) throw new Error(created.message);
         const { code } = created.data;
@@ -149,6 +161,316 @@ describe('GameGateway (integration)', () => {
             error: 'NICKNAME_TAKEN',
         });
         expect(await call(phone, 'player:join', { code })).toMatchObject({ error: 'INVALID_INPUT' });
+    });
+
+    describe('game settings', () => {
+        it('creates a room with the default settings when none are given', async () => {
+            const { host } = await setUpGame();
+
+            const state = await until(host, (s) => s.players.length === 2);
+
+            expect(state.settings).toEqual(DEFAULT_GAME_SETTINGS);
+            expect(state.comparisonYear).toBe(2000);
+        });
+
+        it('creates a room with the given settings', async () => {
+            const { host } = await setUpGame({ targetScore: 5, startingYear: 1995 });
+
+            const state = await until(host, (s) => s.players.length === 2);
+
+            expect(state.settings).toEqual({ targetScore: 5, startingYear: 1995 });
+            expect(state.comparisonYear).toBe(1995);
+        });
+
+        it('rejects creating a room with invalid settings', async () => {
+            const host = await connect();
+
+            const res = await call(host, 'host:create', {
+                playlistId: 'demo',
+                accessToken: 'unused',
+                settings: { targetScore: 0, startingYear: 1995 },
+            });
+
+            expect(res).toMatchObject({ ok: false, error: 'INVALID_SETTINGS' });
+            expect(host.states).toEqual([]);
+        });
+
+        it('sends changed settings in the lobby to every socket in the room', async () => {
+            const { host, alice, bob } = await setUpGame();
+
+            const res = await call(host, 'host:settings', { targetScore: 7, startingYear: 1985 });
+
+            expect(res).toEqual({ ok: true });
+            for (const socket of [host, alice, bob]) {
+                const state = await until(socket, (s) => s.settings.targetScore === 7);
+                expect(state.settings).toEqual({ targetScore: 7, startingYear: 1985 });
+                expect(state.comparisonYear).toBe(1985);
+            }
+        });
+
+        it('judges the first guess against the changed starting year', async () => {
+            const { host, alice } = await setUpGame();
+            await call(host, 'host:settings', { targetScore: 10, startingYear: 1985 });
+            await call(host, 'host:start');
+            await until(alice, (s) => s.phase === 'guessing');
+
+            await call(alice, 'player:guess', { guess: 'after' });
+
+            const reveal = await until(host, (s) => s.phase === 'reveal');
+            const result = reveal.lastResult;
+            expect(result?.previousYear).toBe(1985);
+            expect(result?.correct).toBe((result?.track.releaseYear ?? 0) >= 1985);
+        });
+
+        it('ends the game on the first correct guess with a target of 1', async () => {
+            const { host, alice, aliceSession } = await setUpGame();
+            await call(host, 'host:settings', { targetScore: 1, startingYear: 1900 });
+            await call(host, 'host:start');
+            await until(alice, (s) => s.phase === 'guessing');
+
+            await call(alice, 'player:guess', { guess: 'after' });
+
+            const ended = await until(host, (s) => s.phase === 'ended');
+            expect(ended.winnerIds).toEqual([aliceSession.playerId]);
+        });
+
+        it('accepts settings on the limits', async () => {
+            const { host } = await setUpGame();
+            const thisYear = new Date().getFullYear();
+            const valid: GameSettings[] = [
+                { targetScore: 1, startingYear: 2000 },
+                { targetScore: 50, startingYear: 2000 },
+                { targetScore: 10, startingYear: 1900 },
+                { targetScore: 10, startingYear: thisYear },
+            ];
+
+            for (const settings of valid) {
+                expect(await call(host, 'host:settings', settings)).toEqual({ ok: true });
+                expect(
+                    (
+                        await until(
+                            host,
+                            (s) =>
+                                s.settings.targetScore === settings.targetScore &&
+                                s.settings.startingYear === settings.startingYear,
+                        )
+                    ).settings,
+                ).toEqual(settings);
+            }
+        });
+
+        it('rejects settings outside the limits and keeps the settings', async () => {
+            const { host, alice } = await setUpGame();
+            const thisYear = new Date().getFullYear();
+            const invalid: unknown[] = [
+                { targetScore: 0, startingYear: 2000 },
+                { targetScore: 51, startingYear: 2000 },
+                { targetScore: -1, startingYear: 2000 },
+                { targetScore: 10.5, startingYear: 2000 },
+                { targetScore: '10', startingYear: 2000 },
+                { startingYear: 2000 },
+                { targetScore: 10, startingYear: 1899 },
+                { targetScore: 10, startingYear: thisYear + 1 },
+                { targetScore: 10, startingYear: 1999.5 },
+                { targetScore: 10 },
+                null,
+            ];
+
+            for (const settings of invalid) {
+                expect(await call(host, 'host:settings', settings)).toMatchObject({
+                    ok: false,
+                    error: 'INVALID_SETTINGS',
+                });
+            }
+
+            await call(host, 'host:start');
+            const state = await until(alice, (s) => s.phase === 'guessing');
+            expect(state.settings).toEqual(DEFAULT_GAME_SETTINGS);
+        });
+
+        it('rejects changing the settings during guessing and reveal', async () => {
+            const { host, alice } = await setUpGame();
+            await call(host, 'host:start');
+            await until(host, (s) => s.phase === 'guessing');
+
+            const duringGuessing = await call(host, 'host:settings', { targetScore: 3, startingYear: 1970 });
+            await call(alice, 'player:guess', { guess: 'after' });
+            await until(host, (s) => s.phase === 'reveal');
+            const duringReveal = await call(host, 'host:settings', { targetScore: 3, startingYear: 1970 });
+
+            expect(duringGuessing).toMatchObject({ ok: false, error: 'WRONG_PHASE' });
+            expect(duringReveal).toMatchObject({ ok: false, error: 'WRONG_PHASE' });
+            expect(latest(host).settings).toEqual(DEFAULT_GAME_SETTINGS);
+        });
+
+        it('changes the settings on game over for the next game', async () => {
+            const { host, alice, aliceSession } = await setUpGame({ targetScore: 1, startingYear: 1900 });
+            await call(host, 'host:start');
+            await until(alice, (s) => s.phase === 'guessing');
+            await call(alice, 'player:guess', { guess: 'after' });
+            const ended = await until(host, (s) => s.phase === 'ended');
+
+            const res = await call(host, 'host:settings', { targetScore: 3, startingYear: 1970 });
+
+            expect(res).toEqual({ ok: true });
+            const changed = await until(host, (s) => s.settings.targetScore === 3);
+            expect(changed.phase).toBe('ended');
+            expect(changed.winnerIds).toEqual([aliceSession.playerId]);
+            expect(changed.players).toEqual(ended.players);
+
+            await call(host, 'host:restart');
+            const restarted = await until(host, (s) => s.phase !== 'ended');
+            expect(restarted.settings).toEqual({ targetScore: 3, startingYear: 1970 });
+            expect(restarted.comparisonYear).toBe(1970);
+        });
+
+        it('only lets the host change the settings', async () => {
+            const { alice } = await setUpGame();
+
+            const res = await call(alice, 'host:settings', { targetScore: 3, startingYear: 1970 });
+
+            expect(res).toMatchObject({ ok: false, error: 'NOT_HOST' });
+        });
+    });
+
+    describe('removing a player', () => {
+        it('removes a player in the lobby', async () => {
+            const { host, aliceSession } = await setUpGame();
+
+            const res = await call(host, 'host:remove-player', { playerId: aliceSession.playerId });
+
+            expect(res).toEqual({ ok: true });
+            await until(host, (s) => s.players.length === 1 && s.players[0].id !== aliceSession.playerId);
+        });
+
+        it('passes the turn with the same song when the active player is removed', async () => {
+            const { host, aliceSession, bobSession } = await setUpGame();
+            await call(host, 'host:start');
+            const guessing = await until(host, (s) => s.phase === 'guessing');
+
+            await call(host, 'host:remove-player', { playerId: aliceSession.playerId });
+
+            const after = await until(host, (s) => s.players.length === 1);
+            expect(after.phase).toBe('guessing');
+            expect(after.activePlayerId).toBe(bobSession.playerId);
+            expect(after.currentTrack).toEqual(guessing.currentTrack);
+        });
+
+        it('makes the player after the next player next when the next player is removed in the reveal', async () => {
+            const { host, alice, code, bobSession } = await setUpGame();
+            const carol = await connect();
+            const c = await call<{ playerId: string }>(carol, 'player:join', { code, nickname: 'Carol' });
+            if (!c.ok) throw new Error(c.message);
+            await call(host, 'host:start');
+            await until(alice, (s) => s.phase === 'guessing');
+            await call(alice, 'player:guess', { guess: 'after' });
+            await until(host, (s) => s.phase === 'reveal' && s.nextPlayerId === bobSession.playerId);
+
+            await call(host, 'host:remove-player', { playerId: bobSession.playerId });
+
+            const after = await until(host, (s) => s.players.length === 2);
+            expect(after.phase).toBe('reveal');
+            expect(after.nextPlayerId).toBe(c.data.playerId);
+        });
+
+        it('ends the game with no winners when the only player is removed', async () => {
+            const host = await connect();
+            const created = await call<{ code: string }>(host, 'host:create', {
+                playlistId: 'demo',
+                accessToken: 'unused',
+            });
+            if (!created.ok) throw new Error(created.message);
+            const alice = await connect();
+            const a = await call<{ playerId: string }>(alice, 'player:join', {
+                code: created.data.code,
+                nickname: 'Alice',
+            });
+            if (!a.ok) throw new Error(a.message);
+            await call(host, 'host:start');
+            await until(host, (s) => s.phase === 'guessing');
+
+            await call(host, 'host:remove-player', { playerId: a.data.playerId });
+
+            const ended = await until(host, (s) => s.phase === 'ended');
+            expect(ended.players).toEqual([]);
+            expect(ended.winnerIds).toEqual([]);
+        });
+
+        it('takes a removed winner out of the winners on game over', async () => {
+            const { host, alice, aliceSession } = await setUpGame({ targetScore: 1, startingYear: 1900 });
+            await call(host, 'host:start');
+            await until(alice, (s) => s.phase === 'guessing');
+            await call(alice, 'player:guess', { guess: 'after' });
+            await until(host, (s) => s.phase === 'ended' && s.winnerIds.length === 1);
+
+            await call(host, 'host:remove-player', { playerId: aliceSession.playerId });
+
+            const after = await until(host, (s) => s.players.length === 1);
+            expect(after.phase).toBe('ended');
+            expect(after.winnerIds).not.toContain(aliceSession.playerId);
+        });
+
+        it('tells the removed socket and sends it no further room state', async () => {
+            const { host, alice, bob, aliceSession } = await setUpGame();
+
+            await call(host, 'host:remove-player', { playerId: aliceSession.playerId });
+            await until(bob, (s) => s.players.length === 1);
+            const statesAtRemoval = alice.states.length;
+            await call(host, 'host:settings', { targetScore: 4, startingYear: 1990 });
+            await until(bob, (s) => s.settings.targetScore === 4);
+
+            expect(alice.removals).toEqual(['The host removed you from the game.']);
+            expect(alice.states.every((s) => s.players.some((p) => p.id === aliceSession.playerId))).toBe(true);
+            expect(alice.states.length).toBe(statesAtRemoval);
+            expect(bob.removals).toEqual([]);
+        });
+
+        it('invalidates the removed player token', async () => {
+            const { host, code, aliceSession } = await setUpGame();
+            await call(host, 'host:remove-player', { playerId: aliceSession.playerId });
+            const phone = await connect();
+
+            const res = await call(phone, 'player:resume', { code, playerToken: aliceSession.playerToken });
+
+            expect(res).toMatchObject({ ok: false, error: 'INVALID_SESSION' });
+        });
+
+        it('lets a removed player join again with the same nickname at 0 points', async () => {
+            const { host, alice, code, aliceSession } = await setUpGame({ targetScore: 5, startingYear: 1900 });
+            await call(host, 'host:start');
+            await until(alice, (s) => s.phase === 'guessing');
+            await call(alice, 'player:guess', { guess: 'after' });
+            await until(host, (s) => s.players.some((p) => p.id === aliceSession.playerId && p.score === 1));
+            await call(host, 'host:remove-player', { playerId: aliceSession.playerId });
+
+            const res = await call<{ playerId: string }>(alice, 'player:join', { code, nickname: 'Alice' });
+
+            expect(res.ok).toBe(true);
+            const state = await until(host, (s) => s.players.some((p) => p.nickname === 'Alice'));
+            expect(state.players.find((p) => p.nickname === 'Alice')?.score).toBe(0);
+        });
+
+        it('rejects an unknown or missing player id and leaves the room as it was', async () => {
+            const { host } = await setUpGame();
+            const before = await until(host, (s) => s.players.length === 2);
+
+            const unknown = await call(host, 'host:remove-player', { playerId: 'nobody' });
+            const missing = await call(host, 'host:remove-player', {});
+            const empty = await call(host, 'host:remove-player', { playerId: '' });
+
+            expect(unknown).toMatchObject({ ok: false, error: 'PLAYER_NOT_FOUND' });
+            expect(missing).toMatchObject({ ok: false, error: 'INVALID_INPUT' });
+            expect(empty).toMatchObject({ ok: false, error: 'INVALID_INPUT' });
+            expect(latest(host)).toEqual(before);
+        });
+
+        it('only lets the host remove a player', async () => {
+            const { alice, bobSession } = await setUpGame();
+
+            const res = await call(alice, 'host:remove-player', { playerId: bobSession.playerId });
+
+            expect(res).toMatchObject({ ok: false, error: 'NOT_HOST' });
+        });
     });
 
     it('serves client config', async () => {

@@ -12,7 +12,9 @@ import {
     Ack,
     ClientToServerEvents,
     DEMO_PLAYLIST_ID,
+    GameSettings,
     HostSession,
+    isValidGameSettings,
     PlayerSession,
     ServerToClientEvents,
 } from '@track-arcade/contracts';
@@ -24,6 +26,9 @@ import { DEMO_PLAYLIST } from '../spotify/demo-playlist';
 import { SpotifyService } from '../spotify/spotify.service';
 
 type GameSocket = Socket<ClientToServerEvents, ServerToClientEvents>;
+
+/** Sent with `player:removed` to a player the host removed. */
+const PLAYER_REMOVED_REASON = 'The host removed you from the game.';
 
 /**
  * Thin socket layer: validates input, delegates to RoomsService/Room and
@@ -62,8 +67,11 @@ export class GameGateway implements OnGatewayInit, OnGatewayDisconnect {
         return this.handle(async () => {
             const playlistId = stringField(body, 'playlistId');
             const accessToken = stringField(body, 'accessToken');
+            const requested = fieldOf(body, 'settings');
+            const settings = requested === undefined ? undefined : settingsOf(requested);
+
             const playlist = await this.loadPlaylist(playlistId, accessToken);
-            const room = this.rooms.createRoom(playlist, client.id);
+            const room = this.rooms.createRoom(playlist, client.id, settings);
             this.enter(client, room.code);
             return { code: room.code, hostToken: room.hostToken };
         });
@@ -91,6 +99,30 @@ export class GameGateway implements OnGatewayInit, OnGatewayDisconnect {
         return this.handle(() => {
             const room = this.rooms.requireHost(client.id);
             room.restart();
+            this.broadcast(room.code);
+        });
+    }
+
+    @SubscribeMessage('host:settings')
+    changeSettings(@ConnectedSocket() client: GameSocket, @MessageBody() body: unknown): Promise<Ack> {
+        return this.handle(() => {
+            const room = this.rooms.requireHost(client.id);
+            room.changeSettings(settingsOf(body));
+            this.broadcast(room.code);
+        });
+    }
+
+    /** Removes a player for good: only their sockets hear `player:removed`, then they leave the room. */
+    @SubscribeMessage('host:remove-player')
+    removePlayer(@ConnectedSocket() client: GameSocket, @MessageBody() body: unknown): Promise<Ack> {
+        return this.handle(() => {
+            const playerId = stringField(body, 'playerId');
+            const { room, socketIds } = this.rooms.removePlayerByHost(client.id, playerId);
+
+            if (socketIds.length > 0) {
+                this.server.to(socketIds).emit('player:removed', { reason: PLAYER_REMOVED_REASON });
+                this.server.in(socketIds).socketsLeave(room.code);
+            }
             this.broadcast(room.code);
         });
     }
@@ -192,10 +224,21 @@ export class GameGateway implements OnGatewayInit, OnGatewayDisconnect {
     }
 }
 
+function fieldOf(body: unknown, key: string): unknown {
+    return typeof body === 'object' && body !== null ? (body as Record<string, unknown>)[key] : undefined;
+}
+
 function stringField(body: unknown, key: string): string {
-    const value = typeof body === 'object' && body !== null ? (body as Record<string, unknown>)[key] : undefined;
+    const value = fieldOf(body, key);
     if (typeof value !== 'string' || value.length === 0 || value.length > 2000) {
         throw new GameError('INVALID_INPUT', `Missing or invalid "${key}".`);
+    }
+    return value;
+}
+
+function settingsOf(value: unknown): GameSettings {
+    if (!isValidGameSettings(value, new Date())) {
+        throw new GameError('INVALID_SETTINGS', 'Target score or starting year is out of range.');
     }
     return value;
 }
