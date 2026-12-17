@@ -112,31 +112,31 @@ New `ErrorCode` values:
 
 ### Game settings
 
-- [ ] A room created without `settings` has `settings` `{ targetScore: 10, startingYear: 2000 }` and, in the lobby, `comparisonYear` 2000.
-- [ ] A room created with `{ targetScore: 5, startingYear: 1995 }` has those settings and, in the lobby, `comparisonYear` 1995.
-- [ ] `host:create` with invalid settings acks `INVALID_SETTINGS` and creates no room.
-- [ ] In the lobby, `host:settings` with `{ targetScore: 7, startingYear: 1985 }` acks ok. Every socket in the room then gets a `room:state` with those settings and `comparisonYear` 1985.
-- [ ] After `host:settings` with `startingYear: 1985` and a start, the first guess is judged against 1985 and its `lastResult.previousYear` is 1985.
-- [ ] With `targetScore: 1`, the first correct guess ends the game with that player as the winner.
-- [ ] Target score limits: 1 and 50 are accepted. 0, 51, -1, 10.5, the string `"10"` and a missing field are each rejected with `INVALID_SETTINGS`, and the settings stay as they were.
-- [ ] Starting year limits, with the server clock in 2026: 1900 and 2026 are accepted. 1899, 2027 and 1999.5 are each rejected with `INVALID_SETTINGS`.
-- [ ] `host:settings` during `guessing` or `reveal` acks `WRONG_PHASE`, and the settings do not change.
-- [ ] On the game-over screen, `host:settings` with `{ targetScore: 3, startingYear: 1970 }` acks ok, and the final scores and winners shown stay the same. After `host:restart`, the new game uses target 3 and `comparisonYear` 1970.
-- [ ] `host:settings` from a player socket acks `NOT_HOST`.
-- [ ] The host lobby and game-over screens have controls for both settings, limited to the allowed ranges. Changing them updates the phones' lobby line, e.g. _First to 7 points · starts at 1985_.
-- [ ] A host device that last used `{ targetScore: 8, startingYear: 1995 }` creates its next room with those settings. With nothing remembered, or with remembered settings that fail `isValidGameSettings`, it creates the room with the defaults.
+- [x] A room created without `settings` has `settings` `{ targetScore: 10, startingYear: 2000 }` and, in the lobby, `comparisonYear` 2000.
+- [x] A room created with `{ targetScore: 5, startingYear: 1995 }` has those settings and, in the lobby, `comparisonYear` 1995.
+- [x] `host:create` with invalid settings acks `INVALID_SETTINGS` and creates no room.
+- [x] In the lobby, `host:settings` with `{ targetScore: 7, startingYear: 1985 }` acks ok. Every socket in the room then gets a `room:state` with those settings and `comparisonYear` 1985.
+- [x] After `host:settings` with `startingYear: 1985` and a start, the first guess is judged against 1985 and its `lastResult.previousYear` is 1985.
+- [x] With `targetScore: 1`, the first correct guess ends the game with that player as the winner.
+- [x] Target score limits: 1 and 50 are accepted. 0, 51, -1, 10.5, the string `"10"` and a missing field are each rejected with `INVALID_SETTINGS`, and the settings stay as they were.
+- [x] Starting year limits, with the server clock in 2026: 1900 and 2026 are accepted. 1899, 2027 and 1999.5 are each rejected with `INVALID_SETTINGS`.
+- [x] `host:settings` during `guessing` or `reveal` acks `WRONG_PHASE`, and the settings do not change.
+- [x] On the game-over screen, `host:settings` with `{ targetScore: 3, startingYear: 1970 }` acks ok, and the final scores and winners shown stay the same. After `host:restart`, the new game uses target 3 and `comparisonYear` 1970.
+- [x] `host:settings` from a player socket acks `NOT_HOST`.
+- [x] The host lobby and game-over screens have controls for both settings, limited to the allowed ranges. Changing them updates the phones' lobby line, e.g. _First to 7 points · starts at 1985_.
+- [x] A host device that last used `{ targetScore: 8, startingYear: 1995 }` creates its next room with those settings. With nothing remembered, or with remembered settings that fail `isValidGameSettings`, it creates the room with the defaults.
 
 ### Removing a player
 
-- [ ] In the lobby, `host:remove-player` for a player acks ok, and the next `room:state` no longer lists that player.
-- [ ] During `guessing`, removing the active player gives the turn to the next player, with the same `currentTrack`.
-- [ ] During `reveal`, removing the player who is `nextPlayerId` makes the player after them next.
-- [ ] Removing the only player during a game ends it with no winners.
-- [ ] On the game-over screen, removing a winner takes them out of `winnerIds`.
-- [ ] The removed player's socket gets `player:removed` with the reason _The host removed you from the game._ and then no further `room:state`. Their phone shows the join form with that message.
-- [ ] A removed player's old `playerToken` gets `INVALID_SESSION` from `player:resume`.
-- [ ] A removed player can `player:join` the same room again, even with the same nickname, and starts with 0 points.
-- [ ] `host:remove-player` with an unknown id acks `PLAYER_NOT_FOUND`, and with a missing or empty `playerId` acks `INVALID_INPUT`. In both cases the room does not change.
-- [ ] `host:remove-player` from a player socket acks `NOT_HOST`.
-- [ ] The host screen asks _Remove <nickname> from the game?_ before sending `host:remove-player`, and _Cancel_ sends nothing.
+- [x] In the lobby, `host:remove-player` for a player acks ok, and the next `room:state` no longer lists that player.
+- [x] During `guessing`, removing the active player gives the turn to the next player, with the same `currentTrack`.
+- [x] During `reveal`, removing the player who is `nextPlayerId` makes the player after them next.
+- [x] Removing the only player during a game ends it with no winners.
+- [x] On the game-over screen, removing a winner takes them out of `winnerIds`.
+- [x] The removed player's socket gets `player:removed` with the reason _The host removed you from the game._ and then no further `room:state`. Their phone shows the join form with that message.
+- [x] A removed player's old `playerToken` gets `INVALID_SESSION` from `player:resume`.
+- [x] A removed player can `player:join` the same room again, even with the same nickname, and starts with 0 points.
+- [x] `host:remove-player` with an unknown id acks `PLAYER_NOT_FOUND`, and with a missing or empty `playerId` acks `INVALID_INPUT`. In both cases the room does not change.
+- [x] `host:remove-player` from a player socket acks `NOT_HOST`.
+- [x] The host screen asks _Remove <nickname> from the game?_ before sending `host:remove-player`, and _Cancel_ sends nothing.
 - [ ] A player removed after the 60-second grace period still sees the existing _away too long_ message.
