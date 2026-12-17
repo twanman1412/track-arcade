@@ -12,7 +12,7 @@ Track Arcade is a party game for a group in one room. A big screen plays songs f
 1. **On the computer:** open the host screen, choose **Host a game**, log in with Spotify and pick one of your playlists.
 2. **On each phone:** scan the QR code on the TV, or open the address shown under it and type the room code. Pick a nickname.
 3. If the host wants to play, they join from their phone too. The TV is only the stage.
-4. Before starting, the host can set the **target score** (1 to 50 points) and the **starting year** (1900 to this year) on the TV. The TV remembers them for the next room.
+4. Before starting, the host can set the **target score** (1 to 50 points) and the **starting year** (1900 to this year) on the TV. The host's device remembers them for the next room.
 5. When everyone is in, press **Start game** on the TV.
 
 ## Taking turns
