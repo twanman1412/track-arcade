@@ -11,6 +11,9 @@ import { AddressInfo } from 'node:net';
 import { io, Socket } from 'socket.io-client';
 import { loadConfig } from '../config/app-config';
 import { createApp } from '../main';
+import { RECONNECT_GRACE_MS } from '../rooms/rooms.service';
+import { DEMO_PLAYLIST } from '../spotify/demo-playlist';
+import { SpotifyService } from '../spotify/spotify.service';
 
 type Client = Socket<ServerToClientEvents, ClientToServerEvents>;
 
@@ -64,6 +67,16 @@ describe('GameGateway (integration)', () => {
             await new Promise((r) => setTimeout(r, 10));
         }
         throw new Error('Expected state never arrived');
+    }
+
+    /** Lets the reconnect grace period run out at once; every other timer keeps its delay. */
+    function shortenGracePeriod() {
+        const realSetTimeout = global.setTimeout;
+
+        return jest
+            .spyOn(global, 'setTimeout')
+            .mockImplementation(((callback: () => void, ms?: number) =>
+                realSetTimeout(callback, ms === RECONNECT_GRACE_MS ? 0 : ms)) as typeof setTimeout);
     }
 
     async function setUpGame(settings?: GameSettings) {
@@ -182,17 +195,20 @@ describe('GameGateway (integration)', () => {
             expect(state.comparisonYear).toBe(1995);
         });
 
-        it('rejects creating a room with invalid settings', async () => {
+        it('rejects creating a room with invalid settings before loading the playlist', async () => {
+            const fetchPlaylist = jest.spyOn(app.get(SpotifyService), 'fetchPlaylist').mockResolvedValue(DEMO_PLAYLIST);
             const host = await connect();
 
             const res = await call(host, 'host:create', {
-                playlistId: 'demo',
-                accessToken: 'unused',
+                playlistId: '37i9dQZF1DXcBWIGoYBM5M',
+                accessToken: 'spotify-token',
                 settings: { targetScore: 0, startingYear: 1995 },
             });
 
             expect(res).toMatchObject({ ok: false, error: 'INVALID_SETTINGS' });
             expect(host.states).toEqual([]);
+            expect(fetchPlaylist).not.toHaveBeenCalled();
+            fetchPlaylist.mockRestore();
         });
 
         it('sends changed settings in the lobby to every socket in the room', async () => {
@@ -361,6 +377,7 @@ describe('GameGateway (integration)', () => {
             const carol = await connect();
             const c = await call<{ playerId: string }>(carol, 'player:join', { code, nickname: 'Carol' });
             if (!c.ok) throw new Error(c.message);
+
             await call(host, 'host:start');
             await until(alice, (s) => s.phase === 'guessing');
             await call(alice, 'player:guess', { guess: 'after' });
@@ -380,12 +397,14 @@ describe('GameGateway (integration)', () => {
                 accessToken: 'unused',
             });
             if (!created.ok) throw new Error(created.message);
+
             const alice = await connect();
             const a = await call<{ playerId: string }>(alice, 'player:join', {
                 code: created.data.code,
                 nickname: 'Alice',
             });
             if (!a.ok) throw new Error(a.message);
+
             await call(host, 'host:start');
             await until(host, (s) => s.phase === 'guessing');
 
@@ -462,6 +481,25 @@ describe('GameGateway (integration)', () => {
             expect(missing).toMatchObject({ ok: false, error: 'INVALID_INPUT' });
             expect(empty).toMatchObject({ ok: false, error: 'INVALID_INPUT' });
             expect(latest(host)).toEqual(before);
+        });
+
+        it('removes a player after the grace period without telling anyone they were removed', async () => {
+            const graceTimers = shortenGracePeriod();
+            try {
+                const { host, alice, bob, aliceSession } = await setUpGame();
+                await until(bob, (s) => s.players.length === 2);
+
+                alice.disconnect();
+
+                const state = await until(bob, (s) => s.players.every((p) => p.id !== aliceSession.playerId));
+                expect(state.players).toHaveLength(1);
+                expect(latest(host).players).toEqual(state.players);
+                for (const socket of [host, alice, bob]) {
+                    expect(socket.removals).toEqual([]);
+                }
+            } finally {
+                graceTimers.mockRestore();
+            }
         });
 
         it('only lets the host remove a player', async () => {
