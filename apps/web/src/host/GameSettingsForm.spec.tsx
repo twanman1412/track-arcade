@@ -126,6 +126,39 @@ describe('GameSettingsForm', () => {
         expect(targetInput().getAttribute('aria-invalid')).toBe('false');
     });
 
+    it('keepsATwoDigitTargetScoreWhenTheFirstDigitComesBack', () => {
+        const { changes, rerender } = renderForm({ targetScore: 10, startingYear: 2000 });
+        type(targetInput(), '1');
+        type(targetInput(), '15');
+
+        rerender(<GameSettingsForm settings={{ targetScore: 1, startingYear: 2000 }} onChange={() => undefined} />);
+        rerender(<GameSettingsForm settings={{ targetScore: 15, startingYear: 2000 }} onChange={() => undefined} />);
+
+        expect(changes.map((s) => s.targetScore)).toEqual([1, 15]);
+        expect(targetInput().value).toBe('15');
+    });
+
+    it('keepsTheTypedValueWhileAnEarlierChangeComesBack', () => {
+        const { rerender } = renderForm({ targetScore: 10, startingYear: 2000 });
+        type(targetInput(), '1');
+        type(targetInput(), '15');
+
+        rerender(<GameSettingsForm settings={{ targetScore: 1, startingYear: 2000 }} onChange={() => undefined} />);
+
+        expect(targetInput().value).toBe('15');
+    });
+
+    it('keepsTheOtherFieldsDraftWhenAChangeComesBack', () => {
+        const { rerender } = renderForm({ targetScore: 10, startingYear: 2000 });
+        type(targetInput(), '7');
+        type(yearInput(), '198');
+
+        rerender(<GameSettingsForm settings={{ targetScore: 7, startingYear: 2000 }} onChange={() => undefined} />);
+
+        expect(targetInput().value).toBe('7');
+        expect(yearInput().value).toBe('198');
+    });
+
     it('disablesBothInputsWhenDisabled', () => {
         renderForm(undefined, true);
 

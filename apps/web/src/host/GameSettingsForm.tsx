@@ -4,7 +4,7 @@ import ui from '../ui/ui.module.css';
 import styles from './GameSettingsForm.module.css';
 
 interface GameSettingsFormProps {
-    /** The room's current settings. New values replace whatever the host is typing. */
+    /** The room's current settings. New values replace whatever the host is typing, except echoes of its own changes. */
     settings: GameSettings;
     disabled?: boolean;
     /** Called with both fields whenever the host's input forms valid settings. */
@@ -18,6 +18,10 @@ interface Draft {
 
 function draftOf(settings: GameSettings): Draft {
     return { targetScore: String(settings.targetScore), startingYear: String(settings.startingYear) };
+}
+
+function sameSettings(a: GameSettings, b: GameSettings): boolean {
+    return a.targetScore === b.targetScore && a.startingYear === b.startingYear;
 }
 
 function numberOf(text: string): number {
@@ -36,12 +40,21 @@ function isWholeWithin(text: string, min: number, max: number): boolean {
 export function GameSettingsForm({ settings, disabled, onChange }: GameSettingsFormProps) {
     const [draft, setDraft] = useState<Draft>(() => draftOf(settings));
     const [shown, setShown] = useState<GameSettings>(settings);
+    // Settings this form reported and the server has not echoed back yet, oldest first.
+    const [sent, setSent] = useState<GameSettings[]>([]);
     const id = useId();
 
-    // Reset the draft when the server's settings change (by value: every room:state is a new object).
-    if (shown.targetScore !== settings.targetScore || shown.startingYear !== settings.startingYear) {
+    // When the server's settings change (by value: every room:state is a new object), reset the draft,
+    // unless the change is the echo of something the host typed: the draft already holds it or a later edit.
+    if (!sameSettings(shown, settings)) {
+        const echoed = sent.findIndex((candidate) => sameSettings(candidate, settings));
         setShown(settings);
-        setDraft(draftOf(settings));
+        if (echoed === -1) {
+            setSent([]);
+            setDraft(draftOf(settings));
+        } else {
+            setSent(sent.slice(echoed + 1));
+        }
     }
 
     const maxYear = new Date().getFullYear();
@@ -53,7 +66,10 @@ export function GameSettingsForm({ settings, disabled, onChange }: GameSettingsF
         setDraft(next);
 
         const candidate = { targetScore: numberOf(next.targetScore), startingYear: numberOf(next.startingYear) };
-        if (isValidGameSettings(candidate, new Date())) onChange(candidate);
+        if (isValidGameSettings(candidate, new Date())) {
+            setSent((pending) => [...pending, candidate]);
+            onChange(candidate);
+        }
     }
 
     return (
