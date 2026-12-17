@@ -73,8 +73,8 @@ export class Room {
         settings: GameSettings = DEFAULT_GAME_SETTINGS,
         private readonly shuffle: Shuffle = fisherYatesShuffle,
     ) {
-        this._settings = settings;
-        this.comparisonYear = settings.startingYear;
+        this._settings = copySettings(settings);
+        this.comparisonYear = this._settings.startingYear;
     }
 
     get phase(): RoomPhase {
@@ -83,12 +83,22 @@ export class Room {
 
     /** The settings of the game in progress, or of the next game in the lobby and on game over. */
     get settings(): GameSettings {
-        return this._settings;
+        return { ...this._settings };
     }
 
-    /** Replaces the game settings. Allowed in the lobby and on game over; the caller validates them. */
+    /**
+     * Replaces the game settings for the next game. Allowed in the lobby and on game over;
+     * the caller validates them. On game over the result stays as it is until the restart.
+     */
     changeSettings(settings: GameSettings): void {
-        throw new Error('Not implemented');
+        if (this._phase !== 'lobby' && this._phase !== 'ended') {
+            throw new GameError('WRONG_PHASE', 'Settings can only change between games.');
+        }
+
+        this._settings = copySettings(settings);
+        if (this._phase === 'lobby') {
+            this.comparisonYear = this._settings.startingYear;
+        }
     }
 
     get activePlayer(): Player | null {
@@ -233,7 +243,7 @@ export class Room {
             playlist: this.playlistInfo(),
             players: this.players.map(toPlayerView),
             hostConnected: this.hostConnected,
-            settings: this._settings,
+            settings: { ...this._settings },
             comparisonYear: this.comparisonYear,
             turnNumber: this._phase === 'lobby' ? 0 : this.trackIndex + 1,
             activePlayerId: this.activePlayer?.id ?? null,
@@ -273,6 +283,11 @@ export class Room {
             trackCount: this.playlist.tracks.length,
         };
     }
+}
+
+/** Keeps only the known fields, so extra fields from a client never reach `room:state`. */
+function copySettings({ targetScore, startingYear }: GameSettings): GameSettings {
+    return { targetScore, startingYear };
 }
 
 function toPlayerView(player: Player): PlayerView {
