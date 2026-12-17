@@ -1,8 +1,15 @@
-import { RoomState } from '@track-arcade/contracts';
+import { PlayerView, RoomState } from '@track-arcade/contracts';
 import ui from '../ui/ui.module.css';
 import styles from './host.module.css';
 
-export function Scoreboard({ state }: { state: RoomState }) {
+interface ScoreboardProps {
+    state: RoomState;
+    /** When given, each row gets a small button to remove that player. */
+    onSelectPlayer?: (player: PlayerView) => void;
+}
+
+/** The players ranked by score, with the target score. */
+export function Scoreboard({ state, onSelectPlayer }: ScoreboardProps) {
     const highlightId = state.activePlayerId ?? state.nextPlayerId;
     const ranked = [...state.players].sort((a, b) => b.score - a.score);
     return (
@@ -17,6 +24,7 @@ export function Scoreboard({ state }: { state: RoomState }) {
                         key={player.id}
                         className={[
                             styles.scoreRow,
+                            onSelectPlayer && styles.scoreRowRemovable,
                             player.id === highlightId && styles.scoreRowActive,
                             state.winnerIds.includes(player.id) && styles.scoreRowWinner,
                         ]
@@ -29,6 +37,17 @@ export function Scoreboard({ state }: { state: RoomState }) {
                         />
                         <span className={styles.scoreName}>{player.nickname}</span>
                         <span className={styles.scoreValue}>{player.score}</span>
+                        {onSelectPlayer && (
+                            <button
+                                type="button"
+                                className={`${styles.removeButton} ${styles.icon}`}
+                                aria-label={`Remove ${player.nickname}`}
+                                title={`Remove ${player.nickname}`}
+                                onClick={() => onSelectPlayer(player)}
+                            >
+                                ×
+                            </button>
+                        )}
                     </li>
                 ))}
             </ol>
