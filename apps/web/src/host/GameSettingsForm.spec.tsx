@@ -25,21 +25,21 @@ function type(input: HTMLInputElement, value: string): void {
 }
 
 describe('GameSettingsForm', () => {
-    it('rendersTheGivenSettings', () => {
+    it('renders the given settings', () => {
         renderForm({ targetScore: 7, startingYear: 1985 });
 
         expect(targetInput().value).toBe('7');
         expect(yearInput().value).toBe('1985');
     });
 
-    it('limitsTheInputsToTheAllowedRanges', () => {
+    it('limits the inputs to the allowed ranges', () => {
         renderForm();
 
         expect(targetInput()).toMatchObject({ type: 'number', min: '1', max: '50', step: '1' });
         expect(yearInput()).toMatchObject({ type: 'number', min: '1900', max: String(CURRENT_YEAR), step: '1' });
     });
 
-    it('sendsBothFieldsWhenTheTargetScoreChangesToAValidValue', () => {
+    it('sends both fields when the target score changes to a valid value', () => {
         const { changes } = renderForm({ targetScore: 10, startingYear: 1995 });
 
         type(targetInput(), '5');
@@ -48,7 +48,7 @@ describe('GameSettingsForm', () => {
         expect(targetInput().getAttribute('aria-invalid')).toBe('false');
     });
 
-    it('sendsBothFieldsWhenTheStartingYearChangesToAValidValue', () => {
+    it('sends both fields when the starting year changes to a valid value', () => {
         const { changes } = renderForm({ targetScore: 8, startingYear: 2000 });
 
         type(yearInput(), '1985');
@@ -56,7 +56,7 @@ describe('GameSettingsForm', () => {
         expect(changes).toEqual([{ targetScore: 8, startingYear: 1985 }]);
     });
 
-    it('acceptsTheTargetScoreLimits', () => {
+    it('accepts the target score limits', () => {
         const { changes } = renderForm();
 
         type(targetInput(), '1');
@@ -65,7 +65,7 @@ describe('GameSettingsForm', () => {
         expect(changes.map((s) => s.targetScore)).toEqual([1, 50]);
     });
 
-    it('acceptsTheStartingYearLimits', () => {
+    it('accepts the starting year limits', () => {
         const { changes } = renderForm();
 
         type(yearInput(), '1900');
@@ -74,7 +74,7 @@ describe('GameSettingsForm', () => {
         expect(changes.map((s) => s.startingYear)).toEqual([1900, CURRENT_YEAR]);
     });
 
-    it.each(['0', '51', '10.5', ''])('marksATargetScoreOf "%s" invalid and sends nothing', (value) => {
+    it.each(['0', '51', '10.5', ''])('marks a target score of "%s" invalid and sends nothing', (value) => {
         const { changes } = renderForm();
 
         type(targetInput(), value);
@@ -85,7 +85,7 @@ describe('GameSettingsForm', () => {
     });
 
     it.each(['1899', String(CURRENT_YEAR + 1), '1999.5'])(
-        'marksAStartingYearOf "%s" invalid and sends nothing',
+        'marks a starting year of "%s" invalid and sends nothing',
         (value) => {
             const { changes } = renderForm();
 
@@ -97,7 +97,7 @@ describe('GameSettingsForm', () => {
         },
     );
 
-    it('keepsTheInvalidDraftSoTheHostCanKeepTyping', () => {
+    it('keeps the invalid draft so the host can keep typing', () => {
         renderForm();
 
         type(targetInput(), '');
@@ -105,7 +105,7 @@ describe('GameSettingsForm', () => {
         expect(targetInput().value).toBe('');
     });
 
-    it('sendsNothingWhileTheOtherFieldIsInvalid', () => {
+    it('sends nothing while the other field is invalid', () => {
         const { changes } = renderForm();
 
         type(targetInput(), '51');
@@ -114,7 +114,7 @@ describe('GameSettingsForm', () => {
         expect(changes).toEqual([]);
     });
 
-    it('resetsTheDraftWhenNewSettingsArrive', () => {
+    it('resets the draft when new settings arrive', () => {
         const onChange = (): void => undefined;
         const { rerender } = renderForm({ targetScore: 10, startingYear: 2000 });
         type(targetInput(), '51');
@@ -126,7 +126,7 @@ describe('GameSettingsForm', () => {
         expect(targetInput().getAttribute('aria-invalid')).toBe('false');
     });
 
-    it('keepsATwoDigitTargetScoreWhenTheFirstDigitComesBack', () => {
+    it('keeps a two-digit target score when the first digit comes back', () => {
         const { changes, rerender } = renderForm({ targetScore: 10, startingYear: 2000 });
         type(targetInput(), '1');
         type(targetInput(), '15');
@@ -138,7 +138,7 @@ describe('GameSettingsForm', () => {
         expect(targetInput().value).toBe('15');
     });
 
-    it('keepsTheTypedValueWhileAnEarlierChangeComesBack', () => {
+    it('keeps the typed value while an earlier change comes back', () => {
         const { rerender } = renderForm({ targetScore: 10, startingYear: 2000 });
         type(targetInput(), '1');
         type(targetInput(), '15');
@@ -148,7 +148,7 @@ describe('GameSettingsForm', () => {
         expect(targetInput().value).toBe('15');
     });
 
-    it('keepsTheOtherFieldsDraftWhenAChangeComesBack', () => {
+    it("keeps the other field's draft when a change comes back", () => {
         const { rerender } = renderForm({ targetScore: 10, startingYear: 2000 });
         type(targetInput(), '7');
         type(yearInput(), '198');
@@ -159,7 +159,7 @@ describe('GameSettingsForm', () => {
         expect(yearInput().value).toBe('198');
     });
 
-    it('disablesBothInputsWhenDisabled', () => {
+    it('disables both inputs when disabled', () => {
         renderForm(undefined, true);
 
         expect(targetInput().disabled).toBe(true);

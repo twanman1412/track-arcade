@@ -15,27 +15,27 @@ function renderDialog(player: PlayerView | null, busy?: boolean) {
 }
 
 describe('RemovePlayerDialog', () => {
-    it('rendersNothingWithoutAPlayer', () => {
+    it('renders nothing without a player', () => {
         const { container } = renderDialog(null);
 
         expect(container.innerHTML).toBe('');
         expect(screen.queryByRole('dialog')).toBeNull();
     });
 
-    it('asksWhetherToRemoveThePlayerByNickname', () => {
+    it('asks whether to remove the player by nickname', () => {
         renderDialog(sam);
 
         const dialog = screen.getByRole('dialog', { name: 'Remove Sam from the game?' });
         expect(dialog.getAttribute('aria-modal')).toBe('true');
     });
 
-    it('startsWithFocusOnCancel', () => {
+    it('starts with focus on Cancel', () => {
         renderDialog(sam);
 
         expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }));
     });
 
-    it('confirmsWithThePlayerIdOnRemove', () => {
+    it('confirms with the player id on Remove', () => {
         const { onConfirm, onCancel } = renderDialog(sam);
 
         fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
@@ -44,7 +44,7 @@ describe('RemovePlayerDialog', () => {
         expect(onCancel).not.toHaveBeenCalled();
     });
 
-    it('cancelsOnCancelWithoutConfirming', () => {
+    it('cancels on Cancel without confirming', () => {
         const { onConfirm, onCancel } = renderDialog(sam);
 
         fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
@@ -53,7 +53,7 @@ describe('RemovePlayerDialog', () => {
         expect(onConfirm).not.toHaveBeenCalled();
     });
 
-    it('cancelsOnEscapeWithoutConfirming', () => {
+    it('cancels on Escape without confirming', () => {
         const { onConfirm, onCancel } = renderDialog(sam);
 
         fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
@@ -62,7 +62,7 @@ describe('RemovePlayerDialog', () => {
         expect(onConfirm).not.toHaveBeenCalled();
     });
 
-    it('cancelsOnABackdropClickWithoutConfirming', () => {
+    it('cancels on a backdrop click without confirming', () => {
         const { onConfirm, onCancel } = renderDialog(sam);
 
         fireEvent.click(screen.getByTestId('remove-player-backdrop'));
@@ -71,7 +71,7 @@ describe('RemovePlayerDialog', () => {
         expect(onConfirm).not.toHaveBeenCalled();
     });
 
-    it('doesNotCancelOnAClickInsideTheDialog', () => {
+    it('does not cancel on a click inside the dialog', () => {
         const { onCancel } = renderDialog(sam);
 
         fireEvent.click(screen.getByRole('dialog'));
@@ -79,7 +79,7 @@ describe('RemovePlayerDialog', () => {
         expect(onCancel).not.toHaveBeenCalled();
     });
 
-    it('disablesRemoveWhileBusy', () => {
+    it('disables Remove while busy', () => {
         const { onConfirm } = renderDialog(sam, true);
 
         const remove = screen.getByRole('button', { name: 'Remove' }) as HTMLButtonElement;
