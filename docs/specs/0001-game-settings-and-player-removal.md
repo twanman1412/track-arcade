@@ -105,6 +105,7 @@ New `ErrorCode` values:
 - **The host's controls send only valid settings.** While a typed value is out of range, the field is marked invalid and nothing is sent. The device remembers settings once the server accepts them, and when it creates a room with them.
 - **The host selects a player on the lobby's player list or on the scoreboard** to remove them. The lobby has no scoreboard, so its list of players is the place there.
 - **`host:remove-player` only finds players in the host's own room.** An id from another room acks `PLAYER_NOT_FOUND`.
+- **A grace-period removal keeps its existing messages.** A phone that comes back after the grace period usually fails `player:resume` and shows _Your seat in this room has expired_; _away too long_ only shows when it finds itself missing from `room:state`. Both are unchanged by this feature, which only adds `player:removed` for removal by the host.
 - **The phone treats `player:removed` like `room:closed`.** It leaves the room and shows the reason on the join form.
 - **The phones' lobby line uses the singular for one point:** _First to 1 point · starts at 1995_.
 
@@ -139,4 +140,4 @@ New `ErrorCode` values:
 - [x] `host:remove-player` with an unknown id acks `PLAYER_NOT_FOUND`, and with a missing or empty `playerId` acks `INVALID_INPUT`. In both cases the room does not change.
 - [x] `host:remove-player` from a player socket acks `NOT_HOST`.
 - [x] The host screen asks _Remove <nickname> from the game?_ before sending `host:remove-player`, and _Cancel_ sends nothing.
-- [ ] A player removed after the 60-second grace period still sees the existing _away too long_ message.
+- [x] A player removed after the 60-second grace period is handled as before: the server sends no `player:removed`, and the phone shows its existing messages (_Your seat in this room has expired_ on a failed resume, _away too long_ when it finds itself missing from `room:state`).

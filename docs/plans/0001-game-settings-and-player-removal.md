@@ -111,7 +111,7 @@ The edits to `Scoreboard.tsx`, `HomePage.tsx`, `room.spec.ts` and `Controller.sp
         - Set target 1 in the lobby of a new game: the first correct guess wins. On game over, change to 3 and 1970, _Play again_: the game uses them.
         - Reload the host, create a new room: it opens with the last settings. Put `{"targetScore":0}` in `localStorage['track-arcade:settings']` and create again: defaults.
         - The _away too long_ path is unchanged: only `host:remove-player` emits `player:removed` (task C), and `PlayerPage`'s absence check still shows the old message (task P).
-- [ ] Done
+- [x] Done
 
 ## Deviations
 
@@ -119,3 +119,5 @@ The edits to `Scoreboard.tsx`, `HomePage.tsx`, `room.spec.ts` and `Controller.sp
 - **R (remove dialog):** adds the line _Their score will be lost._ under the question; focus on _Cancel_ uses `autoFocus` because the shared `Button` does not forward refs.
 - **C (gateway):** skips `player:removed` and `socketsLeave` when the removed player has no connected socket.
 - **H (host screen):** the plan left `apps/web/src/host/HostStage.tsx` unowned, and it renders the in-game `Scoreboard` without `onSelectPlayer`, so mid-game removal had no button. Integration adds `onSelectPlayer` to `HostStageProps` and passes it from `HostPage`. `HostPage` derives the selected player from `state.players` instead of closing the dialog in an effect. Every valid keystroke in the settings form sends `host:settings` (no debounce).
+- **Integration:** `GameSettingsForm` ignores the server's echoes of settings it sent itself, so typing a two-digit score or a half-typed year is not reset by the broadcast of an earlier keystroke.
+- **Integration:** the acceptance criterion on the grace-period removal was reworded (user's decision): a phone back after the grace period shows _Your seat in this room has expired_ (failed resume), unchanged from `develop`; _away too long_ only shows when it finds itself missing from `room:state`.
