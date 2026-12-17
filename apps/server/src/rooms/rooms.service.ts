@@ -98,7 +98,14 @@ export class RoomsService implements OnModuleInit, OnModuleDestroy {
      * socket ids that were seated as that player, so the caller can tell them and broadcast.
      */
     removePlayerByHost(hostSocketId: string, playerId: string): { room: Room; socketIds: string[] } {
-        throw new Error('Not implemented');
+        const room = this.requireHost(hostSocketId);
+        if (!room.getPlayer(playerId)) throw new GameError('PLAYER_NOT_FOUND', 'That player is no longer in the room.');
+
+        const socketIds = [...this.sessions]
+            .filter(([, session]) => session.role === 'player' && session.playerId === playerId)
+            .map(([socketId]) => socketId);
+        this.removePlayer(room.code, playerId, 'was removed by the host from');
+        return { room, socketIds };
     }
 
     leave(socketId: string): void {
@@ -173,7 +180,7 @@ export class RoomsService implements OnModuleInit, OnModuleDestroy {
         this.listener?.closed(code, reason);
     }
 
-    private removePlayer(code: string, playerId: string): void {
+    private removePlayer(code: string, playerId: string, outcome = 'left'): void {
         this.clearGraceTimer(playerId);
         const entry = this.rooms.get(code);
         if (!entry) return;
@@ -182,7 +189,7 @@ export class RoomsService implements OnModuleInit, OnModuleDestroy {
         for (const [socketId, session] of this.sessions) {
             if (session.role === 'player' && session.playerId === playerId) this.sessions.delete(socketId);
         }
-        if (nickname) this.logger.log(`${nickname} left room ${code}`);
+        if (nickname) this.logger.log(`${nickname} ${outcome} room ${code}`);
     }
 
     private bindHost(code: string, socketId: string): void {
