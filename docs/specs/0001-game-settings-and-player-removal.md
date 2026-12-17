@@ -107,6 +107,8 @@ New `ErrorCode` values:
 - **`host:remove-player` only finds players in the host's own room.** An id from another room acks `PLAYER_NOT_FOUND`.
 - **A grace-period removal keeps its existing messages.** A phone that comes back after the grace period usually fails `player:resume` and shows _Your seat in this room has expired_; _away too long_ only shows when it finds itself missing from `room:state`. Both are unchanged by this feature, which only adds `player:removed` for removal by the host.
 - **The phone treats `player:removed` like `room:closed`.** It leaves the room and shows the reason on the join form.
+- **Each valid change is sent at once.** The settings form sends `host:settings` on every valid keystroke, with no debounce; acks arrive in order on one socket, so the last value wins. The form ignores the server's echoes of settings it sent itself, so a broadcast of an earlier keystroke does not reset what the host is still typing. Any other change of the room's settings resets the form.
+- **The removal question warns that the score is lost.** The dialog adds _Their score will be lost._ under the question, since a player who rejoins starts at 0. Escape and a click on the backdrop cancel like _Cancel_.
 - **The phones' lobby line uses the singular for one point:** _First to 1 point · starts at 1995_.
 
 ## Acceptance criteria
