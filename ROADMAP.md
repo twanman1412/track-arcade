@@ -32,7 +32,7 @@ Migrate the project into an Nx monorepo featuring an authoritative NestJS server
 ## v1.1 (Remote mode & Game Settings)
 
 - **Remote mode:** Players join from separate locations; all players authenticate with Spotify Premium to enable synchronized audio streaming on each player's local device. Because every player's device plays music, every device needs a secure context, so Remote mode requires HTTPS; the app offers it only in a secure context.
-- **Configurable Game Settings:** Host chooses the target score and the starting comparison year.
+- [x] **Configurable Game Settings:** Host chooses the target score and the starting comparison year, and can remove a player from the room.
 
 ---
 
