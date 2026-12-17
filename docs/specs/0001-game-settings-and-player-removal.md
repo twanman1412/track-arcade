@@ -98,6 +98,15 @@ New `ErrorCode` values:
 - **The server validates settings against its own clock** ([ADR 0003](../adr/0003-nestjs-websocket-authoritative-server.md)). A client with a wrong clock can at worst offer a year that the server refuses.
 - **Remembered settings live on the host device only.** This needs no server persistence, which v1 does not have.
 - **`RoomState.targetScore` becomes `RoomState.settings`.** The server and the web app ship together, so no client depends on the old field.
+- **The server reads its clock when it checks settings.** The gateway calls `isValidGameSettings` with the time of the request. Tests pin the year limits with a fixed `now` on `isValidGameSettings`; the socket tests use the current year.
+- **Settings errors are checked in a fixed order.** `host:settings` checks `NOT_HOST`, then `INVALID_SETTINGS`, then `WRONG_PHASE`. `host:create` checks its settings before it loads the playlist, so invalid settings never reach Spotify.
+- **Extra fields in settings are ignored.** `isValidGameSettings` accepts an object with more fields, and the server and the web app keep only `targetScore` and `startingYear`.
+- **Changing settings on the game-over screen keeps the result on screen.** It changes `settings` only; scores, `winnerIds`, `lastResult` and `comparisonYear` stay until _Play again_.
+- **The host's controls send only valid settings.** While a typed value is out of range, the field is marked invalid and nothing is sent. The device remembers settings once the server accepts them, and when it creates a room with them.
+- **The host selects a player on the lobby's player list or on the scoreboard** to remove them. The lobby has no scoreboard, so its list of players is the place there.
+- **`host:remove-player` only finds players in the host's own room.** An id from another room acks `PLAYER_NOT_FOUND`.
+- **The phone treats `player:removed` like `room:closed`.** It leaves the room and shows the reason on the join form.
+- **The phones' lobby line uses the singular for one point:** _First to 1 point · starts at 1995_.
 
 ## Acceptance criteria
 
