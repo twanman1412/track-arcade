@@ -1,13 +1,14 @@
 /** The values the host chooses for the next game of a room. Both are whole numbers. */
 export interface GameSettings {
-    targetScore: number;
-    startingYear: number;
+    readonly targetScore: number;
+    readonly startingYear: number;
 }
 
-export const DEFAULT_GAME_SETTINGS: GameSettings = {
+/** The settings of a room created without any. Frozen, since every room shares it. */
+export const DEFAULT_GAME_SETTINGS: Readonly<GameSettings> = Object.freeze({
     targetScore: 10,
     startingYear: 2000,
-};
+});
 
 /** Limits of the game settings. The maximum starting year is the current calendar year, so it is not stored. */
 export const GAME_SETTINGS_LIMITS = {

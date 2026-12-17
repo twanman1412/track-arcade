@@ -30,6 +30,17 @@ describe('nicknames', () => {
     });
 });
 
+describe('DEFAULT_GAME_SETTINGS', () => {
+    it('cannot be changed by a room that uses it', () => {
+        const settings = DEFAULT_GAME_SETTINGS as { targetScore: number };
+
+        expect(() => {
+            settings.targetScore = 3;
+        }).toThrow(TypeError);
+        expect(DEFAULT_GAME_SETTINGS.targetScore).toBe(10);
+    });
+});
+
 describe('isValidGameSettings', () => {
     const now = new Date('2026-06-01');
 
