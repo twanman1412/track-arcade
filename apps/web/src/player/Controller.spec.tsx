@@ -74,6 +74,22 @@ describe('Controller', () => {
         expect(onNext).toHaveBeenCalled();
     });
 
+    it('shows the game settings in the lobby', () => {
+        renderController(
+            { ...base, phase: 'lobby', activePlayerId: null, settings: { targetScore: 7, startingYear: 1985 } },
+            'a',
+        );
+        expect(screen.getByText('First to 7 points · starts at 1985')).toBeTruthy();
+    });
+
+    it('uses the singular for a target of one point', () => {
+        renderController(
+            { ...base, phase: 'lobby', activePlayerId: null, settings: { targetScore: 1, startingYear: 1995 } },
+            'a',
+        );
+        expect(screen.getByText('First to 1 point · starts at 1995')).toBeTruthy();
+    });
+
     it('tells a winner they won', () => {
         renderController({ ...base, phase: 'ended', activePlayerId: null, winnerIds: ['a'] }, 'a');
         expect(screen.getByText('You win!')).toBeTruthy();

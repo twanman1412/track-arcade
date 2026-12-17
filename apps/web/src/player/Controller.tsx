@@ -58,6 +58,11 @@ export function Controller({ state, playerId, onGuess, onNext, onLeave }: Contro
                         <h2>You&apos;re in!</h2>
                         <p className={ui.muted}>Waiting for the host to start the game.</p>
                         <p className={ui.muted}>
+                            First to {state.settings.targetScore}{' '}
+                            {state.settings.targetScore === 1 ? 'point' : 'points'} · starts at{' '}
+                            {state.settings.startingYear}
+                        </p>
+                        <p className={ui.muted}>
                             {state.players.length} {state.players.length === 1 ? 'player' : 'players'} joined
                         </p>
                     </div>
