@@ -30,7 +30,7 @@ Six tasks start at once (A, B, P, S, R, M); C and H follow when their Needs are 
     - `apps/web/src/home/HomePage.tsx`: `GAME_RULES.startComparisonYear` / `.targetScore` → `DEFAULT_GAME_SETTINGS.startingYear` / `.targetScore`.
     - `apps/web/src/player/Controller.spec.tsx`: the `base` fixture's `targetScore: 10` → `settings: { targetScore: 10, startingYear: 2000 }`.
 - **Verify:** `make lint` and `make test` pass; `grep -rn GAME_RULES apps libs` finds nothing.
-- [ ] Done
+- [x] Done
 
 The edits to `Scoreboard.tsx`, `HomePage.tsx`, `room.spec.ts` and `Controller.spec.tsx` are mechanical renames so the tree compiles; after the core is frozen those files belong to the tasks below.
 
