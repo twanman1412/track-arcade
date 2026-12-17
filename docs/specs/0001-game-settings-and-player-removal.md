@@ -1,6 +1,6 @@
 # 0001. Game settings and player removal
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Date:** 2026-12-17
 
 ## Problem
