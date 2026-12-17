@@ -1,0 +1,24 @@
+.settings {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: var(--space-md);
+}
+
+.input {
+    font-family: var(--font-label);
+    font-weight: 600;
+}
+
+.input[aria-invalid='true'] {
+    border-color: var(--incorrect);
+}
+
+.input:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.hint {
+    color: var(--incorrect);
+    font-size: 14px;
+}

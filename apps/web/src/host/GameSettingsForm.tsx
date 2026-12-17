@@ -1,0 +1,105 @@
+import { GAME_SETTINGS_LIMITS, GameSettings, isValidGameSettings } from '@track-arcade/contracts';
+import { useId, useState } from 'react';
+import ui from '../ui/ui.module.css';
+import styles from './GameSettingsForm.module.css';
+
+interface GameSettingsFormProps {
+    /** The room's current settings. New values replace whatever the host is typing. */
+    settings: GameSettings;
+    disabled?: boolean;
+    /** Called with both fields whenever the host's input forms valid settings. */
+    onChange: (settings: GameSettings) => void;
+}
+
+interface Draft {
+    targetScore: string;
+    startingYear: string;
+}
+
+function draftOf(settings: GameSettings): Draft {
+    return { targetScore: String(settings.targetScore), startingYear: String(settings.startingYear) };
+}
+
+function numberOf(text: string): number {
+    return text.trim() === '' ? Number.NaN : Number(text);
+}
+
+function isWholeWithin(text: string, min: number, max: number): boolean {
+    const value = numberOf(text);
+    return Number.isInteger(value) && value >= min && value <= max;
+}
+
+/**
+ * The host's controls for the target score and the starting year. Keeps a local draft so the host can type
+ * freely, and reports only valid settings. It sends no requests itself.
+ */
+export function GameSettingsForm({ settings, disabled, onChange }: GameSettingsFormProps) {
+    const [draft, setDraft] = useState<Draft>(() => draftOf(settings));
+    const [shown, setShown] = useState<GameSettings>(settings);
+    const id = useId();
+
+    // Reset the draft when the server's settings change (by value: every room:state is a new object).
+    if (shown.targetScore !== settings.targetScore || shown.startingYear !== settings.startingYear) {
+        setShown(settings);
+        setDraft(draftOf(settings));
+    }
+
+    const maxYear = new Date().getFullYear();
+    const { targetScore: target, startingYear: year } = GAME_SETTINGS_LIMITS;
+    const targetValid = isWholeWithin(draft.targetScore, target.min, target.max);
+    const yearValid = isWholeWithin(draft.startingYear, year.min, maxYear);
+
+    function update(next: Draft): void {
+        setDraft(next);
+
+        const candidate = { targetScore: numberOf(next.targetScore), startingYear: numberOf(next.startingYear) };
+        if (isValidGameSettings(candidate, new Date())) onChange(candidate);
+    }
+
+    return (
+        <div className={styles.settings}>
+            <label className={ui.field}>
+                <span className={ui.label}>Target score</span>
+                <input
+                    className={`${ui.input} ${styles.input}`}
+                    type="number"
+                    inputMode="numeric"
+                    min={target.min}
+                    max={target.max}
+                    step={1}
+                    value={draft.targetScore}
+                    disabled={disabled}
+                    aria-invalid={!targetValid}
+                    aria-describedby={targetValid ? undefined : `${id}-target-hint`}
+                    onChange={(e) => update({ ...draft, targetScore: e.target.value })}
+                />
+                {!targetValid && (
+                    <span id={`${id}-target-hint`} className={styles.hint}>
+                        {`${target.min} to ${target.max}`}
+                    </span>
+                )}
+            </label>
+            <label className={ui.field}>
+                <span className={ui.label}>Starting year</span>
+                <input
+                    className={`${ui.input} ${styles.input}`}
+                    type="number"
+                    inputMode="numeric"
+                    min={year.min}
+                    max={maxYear}
+                    step={1}
+                    value={draft.startingYear}
+                    disabled={disabled}
+                    aria-invalid={!yearValid}
+                    aria-describedby={yearValid ? undefined : `${id}-year-hint`}
+                    onChange={(e) => update({ ...draft, startingYear: e.target.value })}
+                />
+                {!yearValid && (
+                    <span id={`${id}-year-hint`} className={styles.hint}>
+                        {`${year.min} to ${maxYear}`}
+                    </span>
+                )}
+            </label>
+        </div>
+    );
+}
