@@ -185,7 +185,11 @@ function HostGame({ config }: { config: ClientConfig }) {
                 />
             )}
             {(state.phase === 'guessing' || state.phase === 'reveal') && (
-                <HostStage state={state} onNext={() => void run(() => request('turn:next'))} />
+                <HostStage
+                    state={state}
+                    onNext={() => void run(() => request('turn:next'))}
+                    onSelectPlayer={selectPlayer}
+                />
             )}
             {state.phase === 'ended' && (
                 <HostGameOver

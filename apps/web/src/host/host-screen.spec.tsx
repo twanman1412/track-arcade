@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { HostGameOver } from './HostGameOver';
 import { HostLobby } from './HostLobby';
+import { HostStage } from './HostStage';
 import { RemovePlayerDialog } from './RemovePlayerDialog';
 import { Scoreboard } from './Scoreboard';
 
@@ -35,7 +36,7 @@ const guessing: RoomState = {
 
 const ended: RoomState = { ...lobby, phase: 'ended', winnerIds: ['lea-id'] };
 
-type Screen = 'lobby' | 'scoreboard';
+type Screen = 'lobby' | 'scoreboard' | 'stage';
 
 /** Wires a player list to the remove dialog the way HostPage does. */
 function RemovalHarness({ state, view, onRemove }: { state: RoomState; view: Screen; onRemove: (id: string) => void }) {
@@ -55,8 +56,10 @@ function RemovalHarness({ state, view, onRemove }: { state: RoomState; view: Scr
                     onSettingsChange={() => undefined}
                     onSelectPlayer={onSelectPlayer}
                 />
-            ) : (
+            ) : view === 'scoreboard' ? (
                 <Scoreboard state={state} onSelectPlayer={onSelectPlayer} />
+            ) : (
+                <HostStage state={state} onNext={() => undefined} onSelectPlayer={onSelectPlayer} />
             )}
             <RemovePlayerDialog
                 player={selected}
@@ -104,7 +107,7 @@ function renderGameOver(onSettingsChange: (settings: GameSettings) => void = () 
     );
 }
 
-describe.each<Screen>(['lobby', 'scoreboard'])('removing a player from the %s', (view) => {
+describe.each<Screen>(['lobby', 'scoreboard', 'stage'])('removing a player from the %s', (view) => {
     it('asksBeforeRemovingTheSelectedPlayer', () => {
         renderRemoval(view);
 

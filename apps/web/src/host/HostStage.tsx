@@ -1,4 +1,4 @@
-import { RoomState } from '@track-arcade/contracts';
+import { PlayerView, RoomState } from '@track-arcade/contracts';
 import { Button } from '../ui/Button';
 import ui from '../ui/ui.module.css';
 import styles from './host.module.css';
@@ -8,10 +8,12 @@ import { SongCard } from './SongCard';
 interface HostStageProps {
     state: RoomState;
     onNext: () => void;
+    /** When given, the scoreboard offers to remove each player. */
+    onSelectPlayer?: (player: PlayerView) => void;
 }
 
 /** The TV view while a game is running. */
-export function HostStage({ state, onNext }: HostStageProps) {
+export function HostStage({ state, onNext, onSelectPlayer }: HostStageProps) {
     const nameOf = (id: string | null) => state.players.find((p) => p.id === id)?.nickname ?? '…';
     const result = state.phase === 'reveal' ? state.lastResult : null;
     const shownYear = result ? result.previousYear : state.comparisonYear;
@@ -62,7 +64,7 @@ export function HostStage({ state, onNext }: HostStageProps) {
                     </div>
                 )}
             </section>
-            <Scoreboard state={state} />
+            <Scoreboard state={state} onSelectPlayer={onSelectPlayer} />
         </div>
     );
 }
