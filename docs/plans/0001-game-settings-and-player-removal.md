@@ -2,7 +2,7 @@
 
 - **Spec:** [0001](../specs/0001-game-settings-and-player-removal.md)
 - **Branch:** `feat/game-settings-and-player-removal`
-- **Status:** Approved
+- **Status:** In progress
 
 ## Tree
 
