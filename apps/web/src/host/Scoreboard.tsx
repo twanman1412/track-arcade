@@ -9,7 +9,7 @@ export function Scoreboard({ state }: { state: RoomState }) {
         <section className={`${ui.card} ${styles.scoreboard}`} aria-label="Scoreboard">
             <div className={styles.scoreboardHeader}>
                 <h2>Scores</h2>
-                <span className={ui.label}>First to {state.targetScore}</span>
+                <span className={ui.label}>First to {state.settings.targetScore}</span>
             </div>
             <ol className={styles.scoreList}>
                 {ranked.map((player) => (

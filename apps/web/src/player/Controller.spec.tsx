@@ -11,7 +11,7 @@ const base: RoomState = {
         { id: 'b', nickname: 'Bob', score: 1, connected: true },
     ],
     hostConnected: true,
-    targetScore: 10,
+    settings: { targetScore: 10, startingYear: 2000 },
     comparisonYear: 1994,
     turnNumber: 3,
     activePlayerId: 'a',

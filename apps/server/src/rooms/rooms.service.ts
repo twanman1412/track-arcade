@@ -1,4 +1,5 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { DEFAULT_GAME_SETTINGS, GameSettings } from '@track-arcade/contracts';
 import { randomInt } from 'node:crypto';
 import { GameError, Player, Playlist, Room } from '../game/room';
 
@@ -57,8 +58,8 @@ export class RoomsService implements OnModuleInit, OnModuleDestroy {
         return this.rooms.get(normalizeCode(code))?.room;
     }
 
-    createRoom(playlist: Playlist, hostSocketId: string): Room {
-        const room = new Room(this.generateCode(), playlist);
+    createRoom(playlist: Playlist, hostSocketId: string, settings: GameSettings = DEFAULT_GAME_SETTINGS): Room {
+        const room = new Room(this.generateCode(), playlist, settings);
         this.rooms.set(room.code, { room, hostSocketId: null, lastActivity: Date.now() });
         this.bindHost(room.code, hostSocketId);
         this.logger.log(`Room ${room.code} created with ${playlist.tracks.length} songs`);
@@ -90,6 +91,14 @@ export class RoomsService implements OnModuleInit, OnModuleDestroy {
         }
         this.bindPlayer(entry.room.code, player.id, socketId);
         return { room: entry.room, player };
+    }
+
+    /**
+     * Removes a player from the host's room on the host's request. Returns the room and the
+     * socket ids that were seated as that player, so the caller can tell them and broadcast.
+     */
+    removePlayerByHost(hostSocketId: string, playerId: string): { room: Room; socketIds: string[] } {
+        throw new Error('Not implemented');
     }
 
     leave(socketId: string): void {

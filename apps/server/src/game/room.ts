@@ -1,7 +1,8 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import {
+    DEFAULT_GAME_SETTINGS,
     ErrorCode,
-    GAME_RULES,
+    GameSettings,
     Guess,
     isGuessCorrect,
     isValidNickname,
@@ -60,7 +61,8 @@ export class Room {
     private tracks: RevealedTrack[] = [];
     private trackIndex = 0;
     private activeIndex = 0;
-    private comparisonYear: number = GAME_RULES.startComparisonYear;
+    private _settings: GameSettings;
+    private comparisonYear: number;
     private lastResult: TurnResult | null = null;
     private winnerIds: string[] = [];
     hostConnected = true;
@@ -68,11 +70,25 @@ export class Room {
     constructor(
         readonly code: string,
         private readonly playlist: Playlist,
+        settings: GameSettings = DEFAULT_GAME_SETTINGS,
         private readonly shuffle: Shuffle = fisherYatesShuffle,
-    ) {}
+    ) {
+        this._settings = settings;
+        this.comparisonYear = settings.startingYear;
+    }
 
     get phase(): RoomPhase {
         return this._phase;
+    }
+
+    /** The settings of the game in progress, or of the next game in the lobby and on game over. */
+    get settings(): GameSettings {
+        return this._settings;
+    }
+
+    /** Replaces the game settings. Allowed in the lobby and on game over; the caller validates them. */
+    changeSettings(settings: GameSettings): void {
+        throw new Error('Not implemented');
     }
 
     get activePlayer(): Player | null {
@@ -183,7 +199,7 @@ export class Room {
         };
         this.comparisonYear = track.releaseYear;
 
-        if (player.score >= GAME_RULES.targetScore) {
+        if (player.score >= this._settings.targetScore) {
             this._phase = 'ended';
             this.winnerIds = [player.id];
         } else {
@@ -217,7 +233,7 @@ export class Room {
             playlist: this.playlistInfo(),
             players: this.players.map(toPlayerView),
             hostConnected: this.hostConnected,
-            targetScore: GAME_RULES.targetScore,
+            settings: this._settings,
             comparisonYear: this.comparisonYear,
             turnNumber: this._phase === 'lobby' ? 0 : this.trackIndex + 1,
             activePlayerId: this.activePlayer?.id ?? null,
@@ -243,7 +259,7 @@ export class Room {
         this.tracks = this.shuffle(this.playlist.tracks);
         this.trackIndex = 0;
         this.activeIndex = 0;
-        this.comparisonYear = GAME_RULES.startComparisonYear;
+        this.comparisonYear = this._settings.startingYear;
         this.lastResult = null;
         this.winnerIds = [];
         for (const player of this.players) player.score = 0;

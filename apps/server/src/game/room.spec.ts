@@ -1,4 +1,4 @@
-import { RevealedTrack } from '@track-arcade/contracts';
+import { DEFAULT_GAME_SETTINGS, RevealedTrack } from '@track-arcade/contracts';
 import { Room, Shuffle } from './room';
 
 const noShuffle: Shuffle = (items) => [...items];
@@ -15,7 +15,12 @@ function track(releaseYear: number, name = `Song ${releaseYear}`): RevealedTrack
 }
 
 function makeRoom(years: number[]) {
-    return new Room('ABCD', { name: 'Mix', imageUrl: null, tracks: years.map((y) => track(y)) }, noShuffle);
+    return new Room(
+        'ABCD',
+        { name: 'Mix', imageUrl: null, tracks: years.map((y) => track(y)) },
+        DEFAULT_GAME_SETTINGS,
+        noShuffle,
+    );
 }
 
 describe('Room', () => {
