@@ -42,7 +42,7 @@ The edits to `Scoreboard.tsx`, `HomePage.tsx`, `room.spec.ts` and `Controller.sp
 - **Owns:** `apps/server/src/game/room.ts`, `apps/server/src/game/room.spec.ts`
 - **Brief:** Make `Room` play by its `GameSettings`. Store a copy holding only `targetScore` and `startingYear` (never the caller's object, so extra fields never reach `room:state`). The comparison year is `settings.startingYear` in the lobby, and `beginGame()` (start and restart) resets it to the current `startingYear`. A guess ends the game when the score reaches `settings.targetScore`. `changeSettings(settings)` is allowed in `lobby` and `ended` only, otherwise it throws `GameError('WRONG_PHASE', …)` and changes nothing. In the lobby it also sets the comparison year; on `ended` it must not change `winnerIds`, scores, `lastResult` or the comparison year shown. `changeSettings` does not validate: the gateway does that with the clock. Existing `removePlayer` already covers host removal; add tests that pin the spec's cases: in `reveal`, removing `nextPlayerId` makes the player after them next; in `ended`, removing a winner drops them from `winnerIds`; removing the only player mid-game ends with no winners. Tests (TDD, through the public API and `toState()`): defaults; a room built with `{ 5, 1995 }` shows `comparisonYear` 1995 in the lobby; `changeSettings({ 7, 1985 })` in the lobby then start judges the first guess against 1985 with `lastResult.previousYear` 1985; target 1 ends at the first correct guess; `WRONG_PHASE` in `guessing` and `reveal`; changing on `ended` keeps the result, and `restart()` uses the new settings.
 - **Verify:** `npx nx test server --testFile=room.spec.ts`
-- [ ] Done
+- [x] Done
 
 ### B. RoomsService removes a player for the host
 
@@ -50,7 +50,7 @@ The edits to `Scoreboard.tsx`, `HomePage.tsx`, `room.spec.ts` and `Controller.sp
 - **Owns:** `apps/server/src/rooms/rooms.service.ts`, `apps/server/src/rooms/rooms.service.spec.ts`
 - **Brief:** Implement `removePlayerByHost(hostSocketId, playerId)`. It throws `GameError('NOT_HOST', …)` unless the socket is the host of a room (reuse `requireHost`), and `GameError('PLAYER_NOT_FOUND', 'That player is no longer in the room.')` unless `playerId` is a player of that host's room (a player of another room counts as not found). It collects the socket ids whose session is that player, then removes the player through the existing private `removePlayer` (which deletes those sessions and clears any grace timer), and returns `{ room, socketIds }`. Log it as removed by the host, not as having left. It does not call the listener: the gateway broadcasts. Tests: a removed player's sessions are gone (`sessionOf` is undefined, `requirePlayer` throws `NOT_A_PLAYER`); their token fails `resumePlayer` with `INVALID_SESSION`; they can `joinPlayer` again with the same nickname and get a new id and 0 points; removing a disconnected player clears the grace timer (advancing past `RECONNECT_GRACE_MS` does not call the listener); `NOT_HOST` from a player socket; `PLAYER_NOT_FOUND` for an unknown id and for a player of another room, with the room unchanged; `createRoom` with settings passes them to the room.
 - **Verify:** `npx nx test server --testFile=rooms.service.spec.ts`
-- [ ] Done
+- [x] Done
 
 ### C. Gateway handles settings and removal
 
@@ -66,7 +66,7 @@ The edits to `Scoreboard.tsx`, `HomePage.tsx`, `room.spec.ts` and `Controller.sp
 - **Owns:** `apps/web/src/lib/socket.ts`, `apps/web/src/player/Controller.tsx`, `apps/web/src/player/Controller.spec.tsx`, `apps/web/src/player/PlayerPage.tsx`
 - **Brief:** In `useRoomState`, handle `player:removed` like `room:closed`: clear the state and set `closedReason` to the payload's `reason` (document this on the hook). `PlayerPage` already drops the seat and shows `closedReason` on the join form; keep the _away too long_ fallback for a player who vanishes from `room:state` without the event, and change `PlayerPage` only if needed for that. In `Controller`'s lobby view, add the read-only line _First to {n} points · starts at {year}_ from `state.settings`, with _point_ for a target of 1. Tests in `Controller.spec.tsx`: the lobby line for `{ 7, 1985 }` and for target 1. If `PlayerPage` changes, cover the removed path with a test that fakes the socket.
 - **Verify:** `npx nx test web --testFile=Controller.spec.tsx`
-- [ ] Done
+- [x] Done
 
 ### S. Game settings form
 
@@ -74,7 +74,7 @@ The edits to `Scoreboard.tsx`, `HomePage.tsx`, `room.spec.ts` and `Controller.sp
 - **Owns:** `apps/web/src/host/GameSettingsForm.tsx`, `apps/web/src/host/GameSettingsForm.module.css`, `apps/web/src/host/GameSettingsForm.spec.tsx`
 - **Brief:** Export `GameSettingsForm({ settings, disabled, onChange }: { settings: GameSettings; disabled?: boolean; onChange: (settings: GameSettings) => void })`. Two labelled number inputs, _Target score_ and _Starting year_, with `min`/`max`/`step=1` from `GAME_SETTINGS_LIMITS` (the year's max is the current year from `new Date()`). Keep a local draft so the host can type freely; call `onChange` with both values only when the draft passes `isValidGameSettings`, and mark an invalid field (`aria-invalid`) with a short hint of the range instead. When `settings` from the server changes, reset the draft to it. No requests here: the parent sends. Style per `DESIGN.md` (inputs use `surface-2`; reuse `ui.input` and `ui.label` from `ui/ui.module.css`). Tests: renders the given values and limits; typing a valid value calls `onChange` with both fields; typing 51 or 1899 does not call it and marks the field invalid; new `settings` props reset the draft; `disabled` disables both inputs.
 - **Verify:** `npx nx test web --testFile=GameSettingsForm.spec.tsx`
-- [ ] Done
+- [x] Done
 
 ### R. Remove-player confirmation
 
@@ -82,7 +82,7 @@ The edits to `Scoreboard.tsx`, `HomePage.tsx`, `room.spec.ts` and `Controller.sp
 - **Owns:** `apps/web/src/host/RemovePlayerDialog.tsx`, `apps/web/src/host/RemovePlayerDialog.module.css`, `apps/web/src/host/RemovePlayerDialog.spec.tsx`
 - **Brief:** Export `RemovePlayerDialog({ player, busy, onConfirm, onCancel }: { player: PlayerView | null; busy?: boolean; onConfirm: (playerId: string) => void; onCancel: () => void })`. With `player` null it renders nothing. Otherwise a modal (`role="dialog"`, `aria-modal`, labelled by its question) asking _Remove {nickname} from the game?_ with a _Remove_ button (danger styling) and a _Cancel_ button; Escape and a click on the backdrop cancel; focus starts on _Cancel_. Do not rely on `HTMLDialogElement.showModal`, which jsdom lacks. Style per `DESIGN.md` (modal surface `surface-2`, `rounded.md`). Tests: nothing rendered for null; the question names the player; _Remove_ calls `onConfirm` with the id; _Cancel_ and Escape call `onCancel` and never `onConfirm`; `busy` disables _Remove_.
 - **Verify:** `npx nx test web --testFile=RemovePlayerDialog.spec.tsx`
-- [ ] Done
+- [x] Done
 
 ### M. Remembered settings
 
@@ -90,7 +90,7 @@ The edits to `Scoreboard.tsx`, `HomePage.tsx`, `room.spec.ts` and `Controller.sp
 - **Owns:** `apps/web/src/host/remembered-settings.ts`, `apps/web/src/host/remembered-settings.spec.ts`
 - **Brief:** Export `readRememberedSettings(now: Date = new Date()): GameSettings | null`, which reads `localStorage['track-arcade:settings']` through `readJson` from `lib/storage` and returns it only if it passes `isValidGameSettings(value, now)`, copied down to the two fields; otherwise `null`. Export `rememberSettings(settings: GameSettings): void`, which writes it with `writeJson`. Neither throws when storage is unavailable. Tests: round trip; nothing stored gives `null`; malformed JSON, `{ targetScore: 0, startingYear: 1995 }` and a year after `now` give `null`.
 - **Verify:** `npx nx test web --testFile=remembered-settings.spec.ts`
-- [ ] Done
+- [x] Done
 
 ### H. Host screen
 
@@ -115,4 +115,5 @@ The edits to `Scoreboard.tsx`, `HomePage.tsx`, `room.spec.ts` and `Controller.sp
 
 ## Deviations
 
-<Filled in during implementation.>
+- **S (settings form):** the draft resets only when the values in `settings` change, not on every new `room:state` object, so an unrelated broadcast (a player joining) does not wipe what the host is typing.
+- **R (remove dialog):** adds the line _Their score will be lost._ under the question; focus on _Cancel_ uses `autoFocus` because the shared `Button` does not forward refs.
