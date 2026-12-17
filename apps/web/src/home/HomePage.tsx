@@ -45,8 +45,8 @@ export function HomePage() {
                     <li>
                         <span>
                             <strong>Take turns guessing.</strong> A song plays. On your turn, guess whether it came out{' '}
-                            <strong>before</strong> or <strong>after</strong> the year on screen. The first year is{' '}
-                            {DEFAULT_GAME_SETTINGS.startingYear}.
+                            <strong>before</strong> or <strong>after</strong> the year on screen. The host picks the
+                            first year; it is {DEFAULT_GAME_SETTINGS.startingYear} unless they change it.
                         </span>
                     </li>
                     <li>
@@ -57,8 +57,9 @@ export function HomePage() {
                     </li>
                     <li>
                         <span>
-                            <strong>Win.</strong> First to {DEFAULT_GAME_SETTINGS.targetScore} points wins. If the
-                            playlist runs out, the highest score wins.
+                            <strong>Win.</strong> First to the host&apos;s target score wins:{' '}
+                            {DEFAULT_GAME_SETTINGS.targetScore} points unless they change it. If the playlist runs out,
+                            the highest score wins.
                         </span>
                     </li>
                 </ol>
