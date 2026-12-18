@@ -6,27 +6,21 @@ import {
     isGuessCorrect,
     RevealedTrack,
 } from '@track-arcade/contracts';
-import { GameError, GameMode, Playlist, Shuffle } from '../game-mode';
+import { GameError, GameMode, GameStart, Shuffle } from '../game-mode';
 
 /** The rules of Higher or Lower, holding the comparison year. */
 export class HigherOrLowerMode implements GameMode {
     readonly mode = 'higher-or-lower';
-    #comparisonYear: number;
+    #comparisonYear = 0;
 
-    constructor(readonly settings: HigherOrLowerSettings) {
-        this.#comparisonYear = settings.startingYear;
+    constructor(readonly settings: HigherOrLowerSettings) {}
+
+    lobby(_start: GameStart): void {
+        throw new Error('not implemented');
     }
 
-    /** Shows the starting year. Any playlist is long enough. */
-    lobby(): void {
-        this.#comparisonYear = this.settings.startingYear;
-    }
-
-    /** Starts at the starting year and plays the whole playlist, shuffled. */
-    begin(playlist: Playlist, shuffle: Shuffle): RevealedTrack[] {
-        this.#comparisonYear = this.settings.startingYear;
-
-        return shuffle(playlist.tracks);
+    begin(_start: GameStart, _shuffle: Shuffle): RevealedTrack[] {
+        throw new Error('not implemented');
     }
 
     /** Judges the side against the comparison year, which then moves to the song's year. */

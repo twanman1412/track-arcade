@@ -1,9 +1,9 @@
 import { Guess, HigherOrLowerSettings } from '@track-arcade/contracts';
 import { GameError, GameMode, Shuffle } from '../game-mode';
-import { inOrder, playlistOf } from '../testing';
+import { inOrder, playlistOf, startOf } from '../testing';
 import { HigherOrLowerMode } from './higher-or-lower';
 
-const SETTINGS: HigherOrLowerSettings = { mode: 'higher-or-lower', targetScore: 10, startingYear: 2000 };
+const SETTINGS: HigherOrLowerSettings = { mode: 'higher-or-lower', targetScore: 10 };
 
 const reversed: Shuffle = (items) => [...items].reverse();
 
@@ -28,9 +28,9 @@ describe('HigherOrLowerMode', () => {
 
     describe('lobby', () => {
         it('showsTheStartingYearAsTheComparisonYear', () => {
-            const game = newGame({ ...SETTINGS, startingYear: 1985 });
+            const game = newGame();
 
-            game.lobby(playlistOf([1990, 2010]), inOrder);
+            game.lobby(startOf(playlistOf([1990, 2010])));
 
             expect(game.toState()).toEqual({ mode: 'higher-or-lower', comparisonYear: 1985 });
         });
@@ -38,7 +38,7 @@ describe('HigherOrLowerMode', () => {
         it('acceptsAPlaylistOfOneSong', () => {
             const game = newGame();
 
-            expect(errorCodeOf(() => game.lobby(playlistOf([1990]), inOrder))).toBeNull();
+            expect(errorCodeOf(() => game.lobby(startOf(playlistOf([1990]))))).toBeNull();
         });
     });
 
@@ -46,7 +46,7 @@ describe('HigherOrLowerMode', () => {
         it('returnsThePlaylistsSongsInShuffledOrder', () => {
             const playlist = playlistOf([1990, 2005, 2010]);
 
-            const tracks = newGame().begin(playlist, reversed);
+            const tracks = newGame().begin(startOf(playlist), reversed);
 
             expect(tracks).toEqual([...playlist.tracks].reverse());
         });
@@ -55,31 +55,31 @@ describe('HigherOrLowerMode', () => {
             const playlist = playlistOf([1990, 2005, 2010]);
             const before = [...playlist.tracks];
 
-            newGame().begin(playlist, reversed);
+            newGame().begin(startOf(playlist), reversed);
 
             expect(playlist.tracks).toEqual(before);
         });
 
         it('startsAtTheStartingYear', () => {
-            const game = newGame({ ...SETTINGS, startingYear: 1995 });
+            const game = newGame();
 
-            game.begin(playlistOf([1990]), inOrder);
+            game.begin(startOf(playlistOf([1990])), inOrder);
 
             expect(game.toState()).toEqual({ mode: 'higher-or-lower', comparisonYear: 1995 });
         });
 
         it('resetsTheComparisonYearForANewGame', () => {
             const game = newGame();
-            const [track] = game.begin(playlistOf([1980]), inOrder);
+            const [track] = game.begin(startOf(playlistOf([1980])), inOrder);
             game.judge('p1', { mode: 'higher-or-lower', side: 'before' }, track);
 
-            game.begin(playlistOf([1980]), inOrder);
+            game.begin(startOf(playlistOf([1980])), inOrder);
 
             expect(game.toState()).toEqual({ mode: 'higher-or-lower', comparisonYear: 2000 });
         });
 
         it('acceptsAPlaylistOfOneSong', () => {
-            expect(newGame().begin(playlistOf([1990]), inOrder)).toHaveLength(1);
+            expect(newGame().begin(startOf(playlistOf([1990])), inOrder)).toHaveLength(1);
         });
     });
 
@@ -93,7 +93,7 @@ describe('HigherOrLowerMode', () => {
             ['after', 2000, true],
         ] as const)('scoresGuess %s on a song from %i as correct=%s', (side, year, correct) => {
             const game = newGame();
-            const [track] = game.begin(playlistOf([year]), inOrder);
+            const [track] = game.begin(startOf(playlistOf([year])), inOrder);
 
             const result = game.judge('p1', { mode: 'higher-or-lower', side }, track);
 
@@ -102,7 +102,7 @@ describe('HigherOrLowerMode', () => {
 
         it('returnsTheResultAgainstThePreviousComparisonYear', () => {
             const game = newGame();
-            const [track] = game.begin(playlistOf([1990]), inOrder);
+            const [track] = game.begin(startOf(playlistOf([1990])), inOrder);
 
             const result = game.judge('p1', { mode: 'higher-or-lower', side: 'before' }, track);
 
@@ -118,7 +118,7 @@ describe('HigherOrLowerMode', () => {
 
         it('keepsOnlyTheModeAndSideOfTheGuess', () => {
             const game = newGame();
-            const [track] = game.begin(playlistOf([1990]), inOrder);
+            const [track] = game.begin(startOf(playlistOf([1990])), inOrder);
             const guess = { mode: 'higher-or-lower', side: 'before', extra: 'x' } as Guess;
 
             const result = game.judge('p1', guess, track);
@@ -128,7 +128,7 @@ describe('HigherOrLowerMode', () => {
 
         it('movesTheComparisonYearToTheSongsYear', () => {
             const game = newGame();
-            const [track] = game.begin(playlistOf([2010]), inOrder);
+            const [track] = game.begin(startOf(playlistOf([2010])), inOrder);
 
             game.judge('p1', { mode: 'higher-or-lower', side: 'before' }, track);
 
@@ -137,7 +137,7 @@ describe('HigherOrLowerMode', () => {
 
         it('judgesTheNextSongAgainstThePreviousSongsYear', () => {
             const game = newGame();
-            const [first, second] = game.begin(playlistOf([2010, 2005]), inOrder);
+            const [first, second] = game.begin(startOf(playlistOf([2010, 2005])), inOrder);
             game.judge('p1', { mode: 'higher-or-lower', side: 'after' }, first);
 
             const result = game.judge('p2', { mode: 'higher-or-lower', side: 'before' }, second);
@@ -151,7 +151,7 @@ describe('HigherOrLowerMode', () => {
             ['a missing side', { mode: 'higher-or-lower' }],
         ])('rejects %s without changing anything', (_name, guess) => {
             const game = newGame();
-            const [track] = game.begin(playlistOf([1990]), inOrder);
+            const [track] = game.begin(startOf(playlistOf([1990])), inOrder);
 
             const code = errorCodeOf(() => game.judge('p1', guess as Guess, track));
 

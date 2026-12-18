@@ -16,7 +16,7 @@ beforeEach(() => {
 });
 
 function renderForm(
-    settings: GameSettings = { mode: 'higher-or-lower', targetScore: 10, startingYear: 2000 },
+    settings: GameSettings = { mode: 'higher-or-lower', targetScore: 10 },
     disabled = false,
     trackCount = 10,
 ) {
@@ -50,7 +50,7 @@ function type(input: HTMLInputElement, value: string): void {
 
 describe('GameSettingsForm', () => {
     it('renders the given settings', () => {
-        renderForm({ mode: 'higher-or-lower', targetScore: 7, startingYear: 1985 });
+        renderForm({ mode: 'higher-or-lower', targetScore: 7 });
 
         expect(targetInput().value).toBe('7');
         expect(yearInput().value).toBe('1985');
@@ -64,7 +64,7 @@ describe('GameSettingsForm', () => {
     });
 
     it('sends both fields when the target score changes to a valid value', () => {
-        const { changes } = renderForm({ mode: 'higher-or-lower', targetScore: 10, startingYear: 1995 });
+        const { changes } = renderForm({ mode: 'higher-or-lower', targetScore: 10 });
 
         type(targetInput(), '5');
 
@@ -73,7 +73,7 @@ describe('GameSettingsForm', () => {
     });
 
     it('sends both fields when the starting year changes to a valid value', () => {
-        const { changes } = renderForm({ mode: 'higher-or-lower', targetScore: 8, startingYear: 2000 });
+        const { changes } = renderForm({ mode: 'higher-or-lower', targetScore: 8 });
 
         type(yearInput(), '1985');
 
@@ -95,10 +95,7 @@ describe('GameSettingsForm', () => {
         type(yearInput(), '1900');
         type(yearInput(), String(CURRENT_YEAR));
 
-        expect(changes.map((s) => (s.mode === 'higher-or-lower' ? s.startingYear : null))).toEqual([
-            1900,
-            CURRENT_YEAR,
-        ]);
+        expect(changes.map((s) => ('startingYear' in s ? s.startingYear : null))).toEqual([1900, CURRENT_YEAR]);
     });
 
     it.each(['0', '51', '10.5', ''])('marks a target score of "%s" invalid and sends nothing', (value) => {
@@ -143,12 +140,12 @@ describe('GameSettingsForm', () => {
 
     it('resets the draft when new settings arrive', () => {
         const onChange = (): void => undefined;
-        const { rerender } = renderForm({ mode: 'higher-or-lower', targetScore: 10, startingYear: 2000 });
+        const { rerender } = renderForm({ mode: 'higher-or-lower', targetScore: 10 });
         type(targetInput(), '51');
 
         rerender(
             <GameSettingsForm
-                settings={{ mode: 'higher-or-lower', targetScore: 3, startingYear: 1970 }}
+                settings={{ mode: 'higher-or-lower', targetScore: 3 }}
                 trackCount={10}
                 onChange={onChange}
             />,
@@ -160,20 +157,20 @@ describe('GameSettingsForm', () => {
     });
 
     it('keeps a two-digit target score when the first digit comes back', () => {
-        const { changes, rerender } = renderForm({ mode: 'higher-or-lower', targetScore: 10, startingYear: 2000 });
+        const { changes, rerender } = renderForm({ mode: 'higher-or-lower', targetScore: 10 });
         type(targetInput(), '1');
         type(targetInput(), '15');
 
         rerender(
             <GameSettingsForm
-                settings={{ mode: 'higher-or-lower', targetScore: 1, startingYear: 2000 }}
+                settings={{ mode: 'higher-or-lower', targetScore: 1 }}
                 trackCount={10}
                 onChange={() => undefined}
             />,
         );
         rerender(
             <GameSettingsForm
-                settings={{ mode: 'higher-or-lower', targetScore: 15, startingYear: 2000 }}
+                settings={{ mode: 'higher-or-lower', targetScore: 15 }}
                 trackCount={10}
                 onChange={() => undefined}
             />,
@@ -184,13 +181,13 @@ describe('GameSettingsForm', () => {
     });
 
     it('keeps the typed value while an earlier change comes back', () => {
-        const { rerender } = renderForm({ mode: 'higher-or-lower', targetScore: 10, startingYear: 2000 });
+        const { rerender } = renderForm({ mode: 'higher-or-lower', targetScore: 10 });
         type(targetInput(), '1');
         type(targetInput(), '15');
 
         rerender(
             <GameSettingsForm
-                settings={{ mode: 'higher-or-lower', targetScore: 1, startingYear: 2000 }}
+                settings={{ mode: 'higher-or-lower', targetScore: 1 }}
                 trackCount={10}
                 onChange={() => undefined}
             />,
@@ -200,13 +197,13 @@ describe('GameSettingsForm', () => {
     });
 
     it("keeps the other field's draft when a change comes back", () => {
-        const { rerender } = renderForm({ mode: 'higher-or-lower', targetScore: 10, startingYear: 2000 });
+        const { rerender } = renderForm({ mode: 'higher-or-lower', targetScore: 10 });
         type(targetInput(), '7');
         type(yearInput(), '198');
 
         rerender(
             <GameSettingsForm
-                settings={{ mode: 'higher-or-lower', targetScore: 7, startingYear: 2000 }}
+                settings={{ mode: 'higher-or-lower', targetScore: 7 }}
                 trackCount={10}
                 onChange={() => undefined}
             />,
@@ -239,7 +236,7 @@ describe('GameSettingsForm', () => {
         });
 
         it('shows the starting year for Higher or Lower', () => {
-            renderForm({ mode: 'higher-or-lower', targetScore: 10, startingYear: 2000 });
+            renderForm({ mode: 'higher-or-lower', targetScore: 10 });
 
             expect(screen.queryByLabelText(/starting year/i)).not.toBeNull();
         });
@@ -267,7 +264,7 @@ describe('GameSettingsForm', () => {
         });
 
         it('reports the new mode at once, keeping the target score typed', () => {
-            const { changes } = renderForm({ mode: 'higher-or-lower', targetScore: 10, startingYear: 1995 });
+            const { changes } = renderForm({ mode: 'higher-or-lower', targetScore: 10 });
             type(targetInput(), '7');
 
             fireEvent.click(modeOption(/timeline/i));
@@ -282,7 +279,7 @@ describe('GameSettingsForm', () => {
         });
 
         it("fills the new mode's fields from its remembered settings", () => {
-            remembered['higher-or-lower'] = { mode: 'higher-or-lower', targetScore: 10, startingYear: 1995 };
+            remembered['higher-or-lower'] = { mode: 'higher-or-lower', targetScore: 10 };
             const { changes } = renderForm({ mode: 'timeline', targetScore: 8 });
 
             fireEvent.click(modeOption(/higher or lower/i));
@@ -302,7 +299,7 @@ describe('GameSettingsForm', () => {
         });
 
         it('switches mode but reports nothing while the target score is invalid', () => {
-            const { changes } = renderForm({ mode: 'higher-or-lower', targetScore: 10, startingYear: 2000 });
+            const { changes } = renderForm({ mode: 'higher-or-lower', targetScore: 10 });
             type(targetInput(), '51');
 
             fireEvent.click(modeOption(/timeline/i));
@@ -314,7 +311,7 @@ describe('GameSettingsForm', () => {
         });
 
         it('reports the new mode once the target score becomes valid', () => {
-            const { changes } = renderForm({ mode: 'higher-or-lower', targetScore: 10, startingYear: 2000 });
+            const { changes } = renderForm({ mode: 'higher-or-lower', targetScore: 10 });
             type(targetInput(), '51');
             fireEvent.click(modeOption(/timeline/i));
 
@@ -324,7 +321,7 @@ describe('GameSettingsForm', () => {
         });
 
         it('keeps the chosen mode when its change comes back', () => {
-            const { rerender } = renderForm({ mode: 'higher-or-lower', targetScore: 10, startingYear: 2000 });
+            const { rerender } = renderForm({ mode: 'higher-or-lower', targetScore: 10 });
             fireEvent.click(modeOption(/timeline/i));
             type(targetInput(), '4');
 
@@ -341,7 +338,7 @@ describe('GameSettingsForm', () => {
         });
 
         it('follows a mode change from the server', () => {
-            const { rerender } = renderForm({ mode: 'higher-or-lower', targetScore: 10, startingYear: 2000 });
+            const { rerender } = renderForm({ mode: 'higher-or-lower', targetScore: 10 });
 
             rerender(
                 <GameSettingsForm

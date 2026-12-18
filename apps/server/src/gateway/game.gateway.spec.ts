@@ -191,7 +191,7 @@ describe('GameGateway (integration)', () => {
         });
 
         it('creates a room with the given settings', async () => {
-            const { host } = await setUpGame({ mode: 'higher-or-lower', targetScore: 5, startingYear: 1995 });
+            const { host } = await setUpGame({ mode: 'higher-or-lower', targetScore: 5 });
 
             const state = await until(host, (s) => s.players.length === 2);
 
@@ -260,12 +260,11 @@ describe('GameGateway (integration)', () => {
 
         it('accepts settings on the limits', async () => {
             const { host } = await setUpGame();
-            const thisYear = new Date().getFullYear();
             const valid: GameSettings[] = [
-                { mode: 'higher-or-lower', targetScore: 1, startingYear: 2000 },
-                { mode: 'higher-or-lower', targetScore: 50, startingYear: 2000 },
-                { mode: 'higher-or-lower', targetScore: 10, startingYear: 1900 },
-                { mode: 'higher-or-lower', targetScore: 10, startingYear: thisYear },
+                { mode: 'higher-or-lower', targetScore: 1 },
+                { mode: 'higher-or-lower', targetScore: 50 },
+                { mode: 'higher-or-lower', targetScore: 10 },
+                { mode: 'higher-or-lower', targetScore: 10 },
             ];
 
             for (const settings of valid) {
@@ -274,11 +273,7 @@ describe('GameGateway (integration)', () => {
                     (
                         await until(
                             host,
-                            (s) =>
-                                s.settings.targetScore === settings.targetScore &&
-                                s.settings.mode === 'higher-or-lower' &&
-                                settings.mode === 'higher-or-lower' &&
-                                s.settings.startingYear === settings.startingYear,
+                            (s) => s.settings.targetScore === settings.targetScore && s.settings.mode === settings.mode,
                         )
                     ).settings,
                 ).toEqual(settings);
@@ -341,7 +336,6 @@ describe('GameGateway (integration)', () => {
             const { host, alice, aliceSession } = await setUpGame({
                 mode: 'higher-or-lower',
                 targetScore: 1,
-                startingYear: 1900,
             });
             await call(host, 'host:start');
             await until(alice, (s) => s.phase === 'guessing');
@@ -408,8 +402,8 @@ describe('GameGateway (integration)', () => {
 
             expect(state.settings).toEqual({ mode: 'timeline', targetScore: 5 });
             const game = timelineOf(state);
-            expect(game.row).toEqual([game.startingSong]);
-            expect(DEMO_PLAYLIST.tracks).toContainEqual(game.startingSong);
+            expect(game.row).toEqual([state.startingSong]);
+            expect(DEMO_PLAYLIST.tracks).toContainEqual(state.startingSong);
         });
 
         it('switches a Higher or Lower lobby to Timeline for every socket', async () => {
@@ -451,12 +445,12 @@ describe('GameGateway (integration)', () => {
 
         it('keeps the starting song when only the target score changes', async () => {
             const { host } = await setUpGame({ mode: 'timeline', targetScore: 10 });
-            const before = timelineOf(await until(host, (s) => s.players.length === 2));
+            const before = await until(host, (s) => s.players.length === 2);
 
             await call(host, 'host:settings', { mode: 'timeline', targetScore: 3 });
 
             const after = await until(host, (s) => s.settings.targetScore === 3);
-            expect(timelineOf(after).startingSong).toEqual(before.startingSong);
+            expect(after.startingSong).toEqual(before.startingSong);
         });
 
         it('switches a Timeline lobby to Higher or Lower at the starting year', async () => {
@@ -490,7 +484,6 @@ describe('GameGateway (integration)', () => {
             const { host, alice, aliceSession } = await setUpGame({
                 mode: 'higher-or-lower',
                 targetScore: 1,
-                startingYear: 1900,
             });
             await call(host, 'host:start');
             await until(alice, (s) => s.phase === 'guessing');
@@ -581,8 +574,8 @@ describe('GameGateway (integration)', () => {
 
             expect(guessing.activePlayerId).toBe(aliceSession.playerId);
             expect(guessing.currentTrack).not.toHaveProperty('releaseYear');
-            expect(guessing.currentTrack?.uri).not.toBe(game.startingSong.uri);
-            expect(game.row).toEqual([game.startingSong]);
+            expect(guessing.currentTrack?.uri).not.toBe(guessing.startingSong.uri);
+            expect(game.row).toEqual([guessing.startingSong]);
             expect(game.row[0].releaseYear).toEqual(expect.any(Number));
 
             expect(await call(alice, 'player:guess', { guess: { mode: 'timeline', gap: 1 } })).toEqual({ ok: true });
@@ -598,7 +591,7 @@ describe('GameGateway (integration)', () => {
                 track: { uri: guessing.currentTrack?.uri },
             });
             expect(reveal.lastResult?.correct).toBe(
-                (reveal.lastResult?.track.releaseYear ?? 0) >= game.startingSong.releaseYear,
+                (reveal.lastResult?.track.releaseYear ?? 0) >= guessing.startingSong.releaseYear,
             );
         });
 
@@ -737,7 +730,6 @@ describe('GameGateway (integration)', () => {
             const { host, alice, aliceSession } = await setUpGame({
                 mode: 'higher-or-lower',
                 targetScore: 1,
-                startingYear: 1900,
             });
             await call(host, 'host:start');
             await until(alice, (s) => s.phase === 'guessing');
@@ -780,7 +772,6 @@ describe('GameGateway (integration)', () => {
             const { host, alice, code, aliceSession } = await setUpGame({
                 mode: 'higher-or-lower',
                 targetScore: 5,
-                startingYear: 1900,
             });
             await call(host, 'host:start');
             await until(alice, (s) => s.phase === 'guessing');

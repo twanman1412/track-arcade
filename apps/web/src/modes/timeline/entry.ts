@@ -1,6 +1,5 @@
-import { GameSettings, GameState, PlaylistInfo, PublicTrack } from '@track-arcade/contracts';
+import { GameSettings } from '@track-arcade/contracts';
 import { GameModeEntry } from '../types';
-import { TimelineLobby } from './TimelineLobby';
 import { TimelinePhone } from './TimelinePhone';
 import { TimelineStage } from './TimelineStage';
 
@@ -18,10 +17,7 @@ export const TIMELINE_ENTRY: GameModeEntry = Object.freeze({
 
         return `${NAME} · First to ${settings.targetScore} ${points}`;
     },
-    // The starting song is not played as a turn.
-    turnCount: ({ trackCount }: PlaylistInfo): number => trackCount - 1,
-    lobbyTrack: (game: GameState): PublicTrack | null => (game.mode === 'timeline' ? game.startingSong : null),
-    LobbyView: TimelineLobby,
+    LobbyView: null,
     StageView: TimelineStage,
     PhoneView: TimelinePhone,
 });

@@ -41,7 +41,7 @@ const lobby = roomStateFixture({
         { id: 'sam-id', nickname: 'Sam', score: 0, connected: true },
         { id: 'lea-id', nickname: 'Lea', score: 0, connected: true },
     ],
-    settings: { mode: 'higher-or-lower', targetScore: 7, startingYear: 1985 },
+    settings: { mode: 'higher-or-lower', targetScore: 7 },
     game: { mode: 'higher-or-lower', comparisonYear: 1985 },
 });
 
@@ -53,10 +53,13 @@ const guessing: RoomState = {
     currentTrack: { uri: 'demo:1', name: 'Song', artists: 'Artist', album: 'Album', imageUrl: null },
 };
 
+const timelineLobbyGame = timelineGame([1985]);
+
 const timelineLobby = roomStateFixture({
     ...lobby,
     settings: { mode: 'timeline', targetScore: 7 },
-    game: timelineGame([1985]),
+    startingSong: timelineLobbyGame.row[0],
+    game: timelineLobbyGame,
 });
 
 const ended: RoomState = {
@@ -102,7 +105,7 @@ beforeEach(() => {
 
 describe('creating a room', () => {
     it('sends the remembered settings', async () => {
-        rememberSettings({ mode: 'higher-or-lower', targetScore: 8, startingYear: 1995 });
+        rememberSettings({ mode: 'higher-or-lower', targetScore: 8 });
 
         const sent = await createRoom();
 
@@ -142,7 +145,7 @@ describe('creating a room with a mode the playlist is too short for', () => {
     }
 
     it('creates the room again with the remembered Higher or Lower settings', async () => {
-        rememberTimeline({ mode: 'higher-or-lower', targetScore: 6, startingYear: 1995 });
+        rememberTimeline({ mode: 'higher-or-lower', targetScore: 6 });
         render(<HostPage />);
 
         fireEvent.click(await screen.findByRole('button', { name: 'Use demo playlist' }));
@@ -186,7 +189,7 @@ describe('creating a room with a mode the playlist is too short for', () => {
 });
 
 describe('music on the host screen', () => {
-    const startingSongUri = timelineGame([1985]).startingSong.uri;
+    const startingSongUri = timelineLobby.startingSong.uri;
     const firstSong = { uri: 'spotify:track:first', name: 'First', artists: 'Artist', album: 'Album', imageUrl: null };
 
     it('offers to play music in a lobby with a lobby song', async () => {
@@ -255,22 +258,20 @@ describe.each<[string, RoomState]>([
     ['game over', ended],
 ])('changing the settings in the %s', (_, state) => {
     it('remembers the settings once the server accepts them', async () => {
-        rememberSettings({ mode: 'higher-or-lower', targetScore: 8, startingYear: 1995 });
+        rememberSettings({ mode: 'higher-or-lower', targetScore: 8 });
         await openRoom(state);
 
         fireEvent.change(screen.getByLabelText(/target score/i), { target: { value: '5' } });
         const beforeAck = readRememberedSettings();
         await mockSocket.answer('host:settings', { ok: true, data: undefined });
 
-        expect(mockSocket.sent('host:settings')).toEqual<GameSettings[]>([
-            { mode: 'higher-or-lower', targetScore: 5, startingYear: 1985 },
-        ]);
+        expect(mockSocket.sent('host:settings')).toEqual<GameSettings[]>([{ mode: 'higher-or-lower', targetScore: 5 }]);
         expect(beforeAck).toEqual({ mode: 'higher-or-lower', targetScore: 8, startingYear: 1995 });
         expect(readRememberedSettings()).toEqual({ mode: 'higher-or-lower', targetScore: 5, startingYear: 1985 });
     });
 
     it('keeps the remembered settings when the server refuses the change', async () => {
-        rememberSettings({ mode: 'higher-or-lower', targetScore: 8, startingYear: 1995 });
+        rememberSettings({ mode: 'higher-or-lower', targetScore: 8 });
         await openRoom(state);
 
         fireEvent.change(screen.getByLabelText(/target score/i), { target: { value: '5' } });

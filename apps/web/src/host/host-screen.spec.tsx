@@ -1,7 +1,7 @@
 import { GameSettings, PlayerView, RoomState } from '@track-arcade/contracts';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { revealedTrack, roomStateFixture, timelineGame } from '../../test/room-state';
-import { LobbyViewProps, StageViewProps } from '../modes/types';
+import { StageViewProps } from '../modes/types';
 import { HostGameOver } from './HostGameOver';
 import { HostLobby } from './HostLobby';
 import { HostStage } from './HostStage';
@@ -16,18 +16,13 @@ jest.mock('../modes/higher-or-lower/HigherOrLowerStage', () => ({
 jest.mock('../modes/timeline/TimelineStage', () => ({
     TimelineStage: ({ state, nameOf }: StageViewProps) => <p>Timeline stage for {nameOf(state.activePlayerId)}</p>,
 }));
-jest.mock('../modes/timeline/TimelineLobby', () => ({
-    TimelineLobby: ({ state }: LobbyViewProps) => (
-        <p>Timeline lobby with {state.game.mode === 'timeline' ? state.game.startingSong.name : 'nothing'}</p>
-    ),
-}));
 
 const sam: PlayerView = { id: 'sam-id', nickname: 'Sam', score: 3, connected: true };
 const lea: PlayerView = { id: 'lea-id', nickname: 'Lea', score: 5, connected: false };
 
 const lobby = roomStateFixture({
     players: [sam, lea],
-    settings: { mode: 'higher-or-lower', targetScore: 7, startingYear: 1985 },
+    settings: { mode: 'higher-or-lower', targetScore: 7 },
     game: { mode: 'higher-or-lower', comparisonYear: 1985 },
 });
 
@@ -41,10 +36,13 @@ const guessing: RoomState = {
 
 const ended: RoomState = { ...lobby, phase: 'ended', winnerIds: ['lea-id'] };
 
+const timelineLobbyGame = timelineGame([1985]);
+
 const timelineLobby = roomStateFixture({
     players: [sam, lea],
     settings: { mode: 'timeline', targetScore: 7 },
-    game: timelineGame([1985]),
+    startingSong: timelineLobbyGame.row[0],
+    game: timelineLobbyGame,
 });
 
 function renderLobby(onSettingsChange: (settings: GameSettings) => void = () => undefined, state = lobby) {

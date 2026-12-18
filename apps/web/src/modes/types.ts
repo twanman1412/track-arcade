@@ -1,19 +1,11 @@
-import {
-    GameModeId,
-    GameSettings,
-    GameState,
-    Guess,
-    PlaylistInfo,
-    PublicTrack,
-    RoomState,
-} from '@track-arcade/contracts';
+import { GameModeId, GameSettings, Guess, RoomState } from '@track-arcade/contracts';
 import { ComponentType } from 'react';
 
 /** A whole-number field of a mode's own settings, shown in the settings form. */
 export interface SettingsField {
-    /** A numeric field of the mode's settings, e.g. 'startingYear'. */
+    /** A numeric field of the mode's settings, e.g. 'roundCount'. */
     readonly key: string;
-    /** 'Starting year'. */
+    /** 'Rounds'. */
     readonly label: string;
     readonly min: number;
     max(now: Date): number;
@@ -47,13 +39,9 @@ export interface GameModeEntry {
     readonly fields: readonly SettingsField[];
     /** The fewest songs a playlist needs for this mode. */
     readonly minimumTracks: number;
-    /** 'Higher or Lower · First to 10 points · starts at 2000'. */
+    /** 'Higher or Lower · First to 10 points'. */
     lobbyLine(settings: GameSettings): string;
-    /** M in "Song N of M". */
-    turnCount(playlist: PlaylistInfo): number;
-    /** The song to play on the big screen in the lobby, or null. */
-    lobbyTrack(game: GameState): PublicTrack | null;
-    /** Big screen, lobby: shown beside the join panel. Null for none. */
+    /** Big screen, lobby: anything the mode shows under the shared Starting song card. Null for none. */
     LobbyView: ComponentType<LobbyViewProps> | null;
     /** Big screen, guessing and reveal: everything between "Song N of M" and the result banner. */
     StageView: ComponentType<StageViewProps>;

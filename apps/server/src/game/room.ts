@@ -224,6 +224,7 @@ export class Room {
             players: this.players.map(toPlayerView),
             hostConnected: this.hostConnected,
             settings: { ...this.#settings },
+            startingSong: notImplemented(),
             game: this.#game.toState(),
             turnNumber: this._phase === 'lobby' ? 0 : this.trackIndex + 1,
             activePlayerId: this.activePlayer?.id ?? null,
@@ -245,7 +246,7 @@ export class Room {
     /** A new rules module for `settings`, prepared for the lobby. Throws PLAYLIST_TOO_SHORT like `lobby`. */
     #prepareLobby(settings: GameSettings): GameMode {
         const game = createGameMode(settings);
-        game.lobby(this.playlist, this.shuffle);
+        game.lobby(notImplemented());
         return game;
     }
 
@@ -254,7 +255,7 @@ export class Room {
             throw new GameError('NO_PLAYERS', 'At least one player has to join first.');
         }
 
-        this.tracks = game.begin(this.playlist, this.shuffle);
+        this.tracks = game.begin(notImplemented(), this.shuffle);
         this.#game = game;
         this.trackIndex = 0;
         this.activeIndex = 0;
@@ -277,6 +278,10 @@ export class Room {
 function sameRules(a: GameSettings, b: GameSettings): boolean {
     const rulesOf = (settings: GameSettings): string => JSON.stringify({ ...settings, targetScore: 0 });
     return rulesOf(a) === rulesOf(b);
+}
+
+function notImplemented(): never {
+    throw new Error('not implemented');
 }
 
 function toPlayerView(player: Player): PlayerView {

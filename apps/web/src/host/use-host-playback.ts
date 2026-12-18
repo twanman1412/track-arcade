@@ -1,15 +1,14 @@
 import { RoomState } from '@track-arcade/contracts';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { modeEntry } from '../modes/registry';
 import { getAccessToken } from '../spotify/auth';
 import { BrowserPlayer, createBrowserPlayer } from '../spotify/player';
 
 export type PlaybackStatus = 'idle' | 'starting' | 'ready' | 'error';
 
-/** The song the big screen plays: the mode's lobby song in the lobby, then the current song. */
+/** The song the big screen plays: the Starting song in the lobby, then the current song. */
 function songUri(state: RoomState | null): string | null {
     if (!state) return null;
-    if (state.phase === 'lobby') return modeEntry(state.game.mode).lobbyTrack(state.game)?.uri ?? null;
+    if (state.phase === 'lobby') return state.startingSong.uri;
 
     return state.currentTrack?.uri ?? null;
 }

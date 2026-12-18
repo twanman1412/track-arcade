@@ -63,10 +63,13 @@ const reveal: RoomState = {
 
 const lobby = roomStateFixture({ players });
 
+const timelineLobbyGame = timelineGame([1985]);
+
 const timelineLobby = roomStateFixture({
     players,
     settings: { mode: 'timeline', targetScore: 10 },
-    game: timelineGame([1985]),
+    startingSong: timelineLobbyGame.row[0],
+    game: timelineLobbyGame,
 });
 
 /** A promise the test settles by hand, standing in for a request still on its way. */
@@ -96,12 +99,9 @@ function renderController(state: RoomState, playerId: string, onGuess = jest.fn(
 describe('Controller', () => {
     describe('in the lobby', () => {
         it('shows the Higher or Lower lobby line', () => {
-            renderController(
-                { ...lobby, settings: { mode: 'higher-or-lower', targetScore: 7, startingYear: 1985 } },
-                'a',
-            );
+            renderController({ ...lobby, settings: { mode: 'higher-or-lower', targetScore: 7 } }, 'a');
 
-            expect(screen.getByText('Higher or Lower · First to 7 points · starts at 1985')).toBeTruthy();
+            expect(screen.getByText('Higher or Lower · First to 7 points')).toBeTruthy();
         });
 
         it('shows the Timeline lobby line', () => {
@@ -111,12 +111,9 @@ describe('Controller', () => {
         });
 
         it('uses the singular for a target of one point', () => {
-            renderController(
-                { ...lobby, settings: { mode: 'higher-or-lower', targetScore: 1, startingYear: 1995 } },
-                'a',
-            );
+            renderController({ ...lobby, settings: { mode: 'higher-or-lower', targetScore: 1 } }, 'a');
 
-            expect(screen.getByText('Higher or Lower · First to 1 point · starts at 1995')).toBeTruthy();
+            expect(screen.getByText('Higher or Lower · First to 1 point')).toBeTruthy();
         });
 
         it('follows the host when the settings change', () => {

@@ -1,5 +1,5 @@
 import { RevealedTrack } from '@track-arcade/contracts';
-import { Playlist, Shuffle } from './game-mode';
+import { GameStart, Playlist, Shuffle } from './game-mode';
 
 /** A song from `year`, named after it unless a name is given. */
 export function trackOf(year: number, name = `Song ${year}`): RevealedTrack {
@@ -20,3 +20,11 @@ export function playlistOf(years: number[]): Playlist {
 
 /** A shuffle that keeps the order, so tests can predict the starting song and the deck. */
 export const inOrder: Shuffle = (items) => [...items];
+
+/** The start of a game on `playlist` with `tracks[index]` as the Starting song, taken out of the deck by position. */
+export function startOf(playlist: Playlist, index = 0): GameStart {
+    return {
+        startingSong: playlist.tracks[index],
+        deck: playlist.tracks.filter((_, i) => i !== index),
+    };
+}

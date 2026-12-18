@@ -25,7 +25,7 @@ const lobby = roomStateFixture({
         { id: 'sam-id', nickname: 'Sam', score: 0, connected: true },
         { id: 'lea-id', nickname: 'Lea', score: 0, connected: true },
     ],
-    settings: { mode: 'higher-or-lower', targetScore: 7, startingYear: 1985 },
+    settings: { mode: 'higher-or-lower', targetScore: 7 },
     game: { mode: 'higher-or-lower', comparisonYear: 1985 },
 });
 
@@ -46,7 +46,7 @@ describe('PlayerPage', () => {
     it('shows the room while the player is in it', async () => {
         await renderPlayerInLobby();
 
-        expect(screen.getByText('Higher or Lower · First to 7 points · starts at 1985')).toBeTruthy();
+        expect(screen.getByText('Higher or Lower · First to 7 points')).toBeTruthy();
         expect(screen.queryByRole('heading', { name: 'Join a game' })).toBeNull();
     });
 

@@ -30,13 +30,21 @@ export const fisherYatesShuffle: Shuffle = (items) => {
     return result;
 };
 
+/** The songs a game starts from. Room draws them; the rules module builds on them. */
+export interface GameStart {
+    /** Face up, drawn from the playlist. Never played as a turn. */
+    readonly startingSong: RevealedTrack;
+    /** The playlist without the Starting song, taken out by position, so a duplicate of it is still played. */
+    readonly deck: readonly RevealedTrack[];
+}
+
 /** The rules of one game mode, holding the state of one game. Room owns players, turns, phases and scoring to the target. */
 export interface GameMode {
     readonly mode: GameModeId;
-    /** Prepares the state shown in the lobby. Throws GameError('PLAYLIST_TOO_SHORT') when the playlist is too short for the mode. */
-    lobby(playlist: Playlist, shuffle: Shuffle): void;
-    /** Starts a game: returns the songs to play, in order. Throws like `lobby`. */
-    begin(playlist: Playlist, shuffle: Shuffle): RevealedTrack[];
+    /** Prepares the lobby state from the Starting song. Throws GameError('PLAYLIST_TOO_SHORT') when the mode needs more songs than `deck` holds. */
+    lobby(start: GameStart): void;
+    /** Starts a game from the Starting song: returns the songs of `deck` to play, in order. Throws like `lobby`. */
+    begin(start: GameStart, shuffle: Shuffle): RevealedTrack[];
     /** Judges a guess on the current song and updates the state. Throws GameError('INVALID_INPUT') before changing anything when the guess is for another mode or out of range. */
     judge(playerId: string, guess: Guess, track: RevealedTrack): TurnResult;
     /** The mode's part of room:state. Never contains the current song's year before judge. */

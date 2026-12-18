@@ -275,7 +275,7 @@ describe('Room', () => {
         });
 
         it('shows the starting year it was created with as the comparison year in the lobby', () => {
-            const room = makeRoom([1990], { mode: 'higher-or-lower', targetScore: 5, startingYear: 1995 });
+            const room = makeRoom([1990], { mode: 'higher-or-lower', targetScore: 5 });
 
             const state = room.toState();
 
@@ -316,7 +316,7 @@ describe('Room', () => {
         it('updates the settings and the comparison year in the lobby', () => {
             const room = makeRoom([1990]);
 
-            room.changeSettings({ mode: 'higher-or-lower', targetScore: 7, startingYear: 1985 });
+            room.changeSettings({ mode: 'higher-or-lower', targetScore: 7 });
 
             const state = room.toState();
             expect(state.settings).toEqual({ mode: 'higher-or-lower', targetScore: 7, startingYear: 1985 });
@@ -326,7 +326,7 @@ describe('Room', () => {
         it('judges the first guess against the starting year changed in the lobby', () => {
             const room = makeRoom([1990, 2010]);
             const a = room.addPlayer('A');
-            room.changeSettings({ mode: 'higher-or-lower', targetScore: 7, startingYear: 1985 });
+            room.changeSettings({ mode: 'higher-or-lower', targetScore: 7 });
             room.start();
             expect(room.toState().game).toEqual({ mode: 'higher-or-lower', comparisonYear: 1985 });
 
@@ -336,7 +336,7 @@ describe('Room', () => {
         });
 
         it('ends the game at the first correct guess with a target score of 1', () => {
-            const room = makeRoom([1990, 2010], { mode: 'higher-or-lower', targetScore: 1, startingYear: 2000 });
+            const room = makeRoom([1990, 2010], { mode: 'higher-or-lower', targetScore: 1 });
             const a = room.addPlayer('A');
             room.addPlayer('B');
             room.start();
@@ -347,7 +347,7 @@ describe('Room', () => {
         });
 
         it('does not end the game below the target score', () => {
-            const room = makeRoom([1990, 2010, 2020], { mode: 'higher-or-lower', targetScore: 2, startingYear: 2000 });
+            const room = makeRoom([1990, 2010, 2020], { mode: 'higher-or-lower', targetScore: 2 });
             const a = room.addPlayer('A');
             room.start();
 
@@ -364,7 +364,7 @@ describe('Room', () => {
             room.addPlayer('A');
             room.start();
 
-            expect(() => room.changeSettings({ mode: 'higher-or-lower', targetScore: 7, startingYear: 1985 })).toThrow(
+            expect(() => room.changeSettings({ mode: 'higher-or-lower', targetScore: 7 })).toThrow(
                 expect.objectContaining({ code: 'WRONG_PHASE' }),
             );
 
@@ -380,7 +380,7 @@ describe('Room', () => {
             room.start();
             room.guess(a.id, { mode: 'higher-or-lower', side: 'before' });
 
-            expect(() => room.changeSettings({ mode: 'higher-or-lower', targetScore: 7, startingYear: 1985 })).toThrow(
+            expect(() => room.changeSettings({ mode: 'higher-or-lower', targetScore: 7 })).toThrow(
                 expect.objectContaining({ code: 'WRONG_PHASE' }),
             );
 
@@ -394,14 +394,13 @@ describe('Room', () => {
             const room = makeRoom([1990, 1960, 1950, 1940], {
                 mode: 'higher-or-lower',
                 targetScore: 1,
-                startingYear: 2000,
             });
             const a = room.addPlayer('A');
             room.start();
             room.guess(a.id, { mode: 'higher-or-lower', side: 'before' });
             const before = room.toState();
 
-            room.changeSettings({ mode: 'higher-or-lower', targetScore: 3, startingYear: 1970 });
+            room.changeSettings({ mode: 'higher-or-lower', targetScore: 3 });
 
             const after = room.toState();
             expect(after.settings).toEqual({ mode: 'higher-or-lower', targetScore: 3, startingYear: 1970 });
@@ -435,8 +434,8 @@ describe('Room', () => {
             expect(state.settings).toStrictEqual({ mode: 'timeline', targetScore: 5 });
             expect(state.game.mode).toBe('timeline');
             if (state.game.mode !== 'timeline') return;
-            expect(playlist.tracks).toContainEqual(state.game.startingSong);
-            expect(state.game.row).toEqual([state.game.startingSong]);
+            expect(playlist.tracks).toContainEqual(state.startingSong);
+            expect(state.game.row).toEqual([state.startingSong]);
         });
 
         it('refuses to create a Timeline room with a 1-song playlist', () => {
@@ -485,7 +484,7 @@ describe('Room', () => {
         it('switches a Timeline lobby to Higher or Lower at its starting year', () => {
             const room = new Room('ABCD', playlistOf([1979, 1985]), { mode: 'timeline', targetScore: 10 }, inOrder);
 
-            room.changeSettings({ mode: 'higher-or-lower', targetScore: 10, startingYear: 1995 });
+            room.changeSettings({ mode: 'higher-or-lower', targetScore: 10 });
 
             expect(room.toState().game).toEqual({ mode: 'higher-or-lower', comparisonYear: 1995 });
         });
@@ -565,7 +564,7 @@ describe('Room', () => {
             expect(state).toMatchObject({ phase: 'guessing', players: [{ score: 0 }], winnerIds: [] });
             expect(state.game.mode).toBe('timeline');
             if (state.game.mode !== 'timeline') return;
-            expect(state.game.row).toEqual([state.game.startingSong]);
+            expect(state.game.row).toEqual([state.startingSong]);
         });
 
         it('refuses Timeline on game over with a 1-song playlist and changes nothing', () => {
@@ -793,9 +792,7 @@ function playToTheEnd(room: Room, playerId: string): void {
 }
 
 function startingSongOf(room: Room): RevealedTrack {
-    const game = room.toState().game;
-    if (game.mode !== 'timeline') throw new Error('Not a Timeline room.');
-    return game.startingSong;
+    return room.toState().startingSong;
 }
 
 function rowYears(state: RoomState): number[] {
