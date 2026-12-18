@@ -1,4 +1,4 @@
-import { randomInt, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import {
     DEFAULT_GAME_SETTINGS,
     GameSettings,
@@ -13,7 +13,7 @@ import {
     RoomState,
     TurnResult,
 } from '@track-arcade/contracts';
-import { GameError, GameMode, Playlist, Shuffle } from './game-mode';
+import { fisherYatesShuffle, GameError, GameMode, Playlist, Shuffle } from './game-mode';
 import { createGameMode } from './modes';
 
 export interface Player {
@@ -24,15 +24,6 @@ export interface Player {
     score: number;
     connected: boolean;
 }
-
-export const fisherYatesShuffle: Shuffle = (items) => {
-    const result = [...items];
-    for (let i = result.length - 1; i > 0; i--) {
-        const j = randomInt(i + 1);
-        [result[i], result[j]] = [result[j], result[i]];
-    }
-    return result;
-};
 
 /**
  * One game room: players, turn order, phases and scoring to the target score. Pure state, no I/O.
