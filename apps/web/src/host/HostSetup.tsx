@@ -26,7 +26,7 @@ async function createRoom(create: CreateRoomRequest): Promise<HostSession> {
 function errorMessage(err: unknown): string {
     if (err instanceof RequestError && err.code === 'PLAYLIST_TOO_SHORT') return PLAYLIST_TOO_SHORT_MESSAGE;
 
-    return (err as Error).message;
+    return err instanceof Error ? err.message : String(err);
 }
 
 interface HostSetupProps {

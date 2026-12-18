@@ -24,6 +24,7 @@ export class HigherOrLowerMode implements GameMode {
     /** Starts at the Starting song's year and plays the whole deck, shuffled. */
     begin(start: GameStart, shuffle: Shuffle): RevealedTrack[] {
         this.#comparisonYear = start.startingSong.releaseYear;
+
         return shuffle([...start.deck]);
     }
 
@@ -57,6 +58,7 @@ export class HigherOrLowerMode implements GameMode {
 
     #requireComparisonYear(): number {
         if (this.#comparisonYear === null) throw new Error('Call lobby or begin first.');
+
         return this.#comparisonYear;
     }
 }

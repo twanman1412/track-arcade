@@ -85,8 +85,10 @@ describe('GameGateway (integration)', () => {
     /** The side that wins the current Higher or Lower turn of a demo room, looked up from the demo playlist. */
     function winningSide(state: RoomState): Side {
         if (state.game.mode !== 'higher-or-lower') throw new Error(`Expected Higher or Lower, got ${state.game.mode}`);
+
         const track = DEMO_PLAYLIST.tracks.find((t) => t.uri === state.currentTrack?.uri);
         if (!track) throw new Error('The current song is not in the demo playlist');
+
         return track.releaseYear >= state.game.comparisonYear ? 'after' : 'before';
     }
 
