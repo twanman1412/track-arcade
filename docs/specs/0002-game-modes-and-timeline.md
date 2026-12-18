@@ -1,6 +1,6 @@
 # 0002. Game modes and Timeline
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Date:** 2026-12-18
 
 ## Problem
