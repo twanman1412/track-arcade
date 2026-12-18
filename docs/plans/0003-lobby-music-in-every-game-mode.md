@@ -117,7 +117,7 @@ The core has two parts:
   - `RoomsService.createRoom` keeps `new Room` before registering, so a too-short playlist registers nothing; update its comment.
   - Cover every _Starting song_ criterion of the spec at this level, except the `host:create` ack: the default room's state; a Timeline room's `row`; target-only change, switch to Timeline and back keep the song and give `comparisonYear` back; 4 songs give 3 turns without the **Starting song** or a repeat, in both modes; a duplicate of the **Starting song** is played; restart draws again (a shuffle that answers differently on its second call) and the new game builds on it; a settings change on the game-over screen keeps the song; 1 song throws and 2 songs give 1 turn, in both modes.
 - **Verify:** `npx jest -c apps/server/jest.config.cts apps/server/src/game apps/server/src/rooms`
-- [ ] Done
+- [x] Done
 
 ### S4. Gateway
 
