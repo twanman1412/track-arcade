@@ -32,8 +32,8 @@ Migrate the project into an Nx monorepo featuring an authoritative NestJS server
 ## v1.1 (Game Settings & Game Modes)
 
 - [x] **Configurable Game Settings:** Host chooses the target score and the starting year, and can remove a player from the room.
-- **Game Modes:** Host chooses the game mode for each game, with settings per mode ([spec 0002](docs/specs/0002-game-modes-and-timeline.md)).
-- **Timeline:** A second game mode in which players take turns placing each song in a shared row of songs in release order.
+- [x] **Game Modes:** Host chooses the game mode for each game, with settings per mode ([spec 0002](docs/specs/0002-game-modes-and-timeline.md)).
+- [x] **Timeline:** A second game mode in which players take turns placing each song in a shared row of songs in release order.
 
 ---
 
