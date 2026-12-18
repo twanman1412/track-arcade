@@ -91,6 +91,8 @@ While players join, the big screen plays music only in **Timeline**, where the *
 - **The Starting song card sits under the join panel,** where Timeline's card was. A mode's own `LobbyView` goes below it.
 - **The settings form still builds a mode's own fields from the registry,** though no mode has any today, so a later mode can add one.
 - **The setup page words the too-short error itself,** from the `PLAYLIST_TOO_SHORT` code. The server's message says the same.
+- **A rules module is unusable before `lobby` or `begin`.** `toState` and `judge` throw until a `GameStart` has set the **Comparison year** or the **Row**, so no state is ever built without a **Starting song**.
+- **`host:settings` keeps `PLAYLIST_TOO_SHORT` without a test that reaches it.** `Room` refuses playlists under `MINIMUM_PLAYLIST_TRACKS` when it is created and no mode needs more today; `Room` changes nothing unless the new module's `lobby` succeeds, ready for a mode that needs more songs.
 
 ## Acceptance criteria
 
