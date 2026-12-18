@@ -4,6 +4,80 @@
     gap: var(--space-md);
 }
 
+.modes {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: var(--space-sm);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+}
+
+.modes legend {
+    padding: 0;
+    margin-bottom: var(--space-sm);
+}
+
+.mode {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-sm);
+    min-height: 48px;
+    padding: var(--space-md);
+    background: var(--surface-2);
+    border: 1.5px solid transparent;
+    border-radius: var(--rounded-md);
+    cursor: pointer;
+}
+
+.mode:has(.radio:checked) {
+    border-color: var(--primary);
+}
+
+.mode:has(.radio:focus-visible) {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.mode:has(.radio:disabled) {
+    cursor: not-allowed;
+}
+
+.mode:has(.radio:disabled) .modeName,
+.mode:has(.radio:disabled) .modeDescription {
+    color: var(--text-muted);
+}
+
+.radio {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin: 2px 0 0;
+    accent-color: var(--primary);
+}
+
+.modeText {
+    display: grid;
+    gap: var(--space-xs);
+}
+
+.modeName {
+    font-weight: 700;
+    color: var(--text-high);
+}
+
+.modeDescription {
+    color: var(--text-medium);
+    font-size: 15px;
+}
+
+.modeHint {
+    color: var(--highlight);
+    font-size: 14px;
+}
+
 .input {
     font-family: var(--font-label);
     font-weight: 600;
