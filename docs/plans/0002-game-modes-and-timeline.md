@@ -2,7 +2,7 @@
 
 - **Spec:** [0002](../specs/0002-game-modes-and-timeline.md)
 - **Branch:** `feat/game-modes`
-- **Status:** Draft
+- **Status:** Approved
 
 ## Tree
 
