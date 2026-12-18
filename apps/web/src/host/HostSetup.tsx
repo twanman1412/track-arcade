@@ -1,4 +1,4 @@
-import { ClientConfig, DEMO_PLAYLIST_ID, HostSession } from '@track-arcade/contracts';
+import { ClientConfig, CreateRoomRequest, DEMO_PLAYLIST_ID, HostSession } from '@track-arcade/contracts';
 import { FormEvent, useEffect, useState } from 'react';
 import { request, RequestError } from '../lib/socket';
 import { getAccessToken, isLoggedIn, logout, startLogin } from '../spotify/auth';
@@ -7,7 +7,29 @@ import { Button } from '../ui/Button';
 import { PoweredBySpotify } from '../ui/common';
 import ui from '../ui/ui.module.css';
 import styles from './host.module.css';
-import { readRememberedSettings, rememberSettings } from './remembered-settings';
+import { readRememberedSettings, rememberedSettingsFor, rememberSettings } from './remembered-settings';
+
+/**
+ * Creates a room and remembers the settings it was created with. A remembered mode never blocks a new room:
+ * when the playlist is too short for it, the room is created as Higher or Lower instead.
+ */
+async function createRoom(create: CreateRoomRequest): Promise<HostSession> {
+    try {
+        const session = await request('host:create', create);
+
+        if (create.settings) rememberSettings(create.settings);
+        return session;
+    } catch (err) {
+        const fallsBack =
+            err instanceof RequestError &&
+            err.code === 'PLAYLIST_TOO_SHORT' &&
+            create.settings !== undefined &&
+            create.settings.mode !== 'higher-or-lower';
+        if (!fallsBack) throw err;
+
+        return createRoom({ ...create, settings: rememberedSettingsFor('higher-or-lower') ?? undefined });
+    }
+}
 
 interface HostSetupProps {
     config: ClientConfig;
@@ -25,10 +47,12 @@ export function HostSetup({ config, onCreated }: HostSetupProps) {
         setError(null);
         try {
             const accessToken = playlistId === DEMO_PLAYLIST_ID ? 'demo' : await getAccessToken();
-            const settings = readRememberedSettings() ?? undefined;
-            const session = await request('host:create', { playlistId, accessToken, settings });
+            const session = await createRoom({
+                playlistId,
+                accessToken,
+                settings: readRememberedSettings() ?? undefined,
+            });
 
-            if (settings) rememberSettings(settings);
             onCreated(session);
         } catch (err) {
             if (err instanceof RequestError && err.code === 'SPOTIFY_AUTH') {

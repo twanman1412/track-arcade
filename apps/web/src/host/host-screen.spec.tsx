@@ -1,9 +1,26 @@
 import { GameSettings, PlayerView, RoomState } from '@track-arcade/contracts';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { roomStateFixture } from '../../test/room-state';
+import { revealedTrack, roomStateFixture, timelineGame } from '../../test/room-state';
+import { LobbyViewProps, StageViewProps } from '../modes/types';
 import { HostGameOver } from './HostGameOver';
 import { HostLobby } from './HostLobby';
+import { HostStage } from './HostStage';
 import { Scoreboard } from './Scoreboard';
+
+// The modes' own views are tested with the modes; here they only show which one the shell picked.
+jest.mock('../modes/higher-or-lower/HigherOrLowerStage', () => ({
+    HigherOrLowerStage: ({ state, nameOf }: StageViewProps) => (
+        <p>Higher or Lower stage for {nameOf(state.activePlayerId)}</p>
+    ),
+}));
+jest.mock('../modes/timeline/TimelineStage', () => ({
+    TimelineStage: ({ state, nameOf }: StageViewProps) => <p>Timeline stage for {nameOf(state.activePlayerId)}</p>,
+}));
+jest.mock('../modes/timeline/TimelineLobby', () => ({
+    TimelineLobby: ({ state }: LobbyViewProps) => (
+        <p>Timeline lobby with {state.game.mode === 'timeline' ? state.game.startingSong.name : 'nothing'}</p>
+    ),
+}));
 
 const sam: PlayerView = { id: 'sam-id', nickname: 'Sam', score: 3, connected: true };
 const lea: PlayerView = { id: 'lea-id', nickname: 'Lea', score: 5, connected: false };
@@ -24,10 +41,16 @@ const guessing: RoomState = {
 
 const ended: RoomState = { ...lobby, phase: 'ended', winnerIds: ['lea-id'] };
 
-function renderLobby(onSettingsChange: (settings: GameSettings) => void = () => undefined) {
+const timelineLobby = roomStateFixture({
+    players: [sam, lea],
+    settings: { mode: 'timeline', targetScore: 7 },
+    game: timelineGame([1985]),
+});
+
+function renderLobby(onSettingsChange: (settings: GameSettings) => void = () => undefined, state = lobby) {
     return render(
         <HostLobby
-            state={lobby}
+            state={state}
             joinBase="http://example.test"
             joinLink="http://example.test/join?code=ABCD"
             starting={false}
@@ -86,6 +109,118 @@ describe('HostLobby', () => {
         fireEvent.change(screen.getByLabelText(/target score/i), { target: { value: '5' } });
 
         expect(onSettingsChange).toHaveBeenCalledWith({ mode: 'higher-or-lower', targetScore: 5, startingYear: 1985 });
+    });
+});
+
+describe('HostLobby views', () => {
+    it("shows the mode's lobby view", () => {
+        renderLobby(undefined, timelineLobby);
+
+        expect(screen.getByText('Timeline lobby with Song 1985')).toBeTruthy();
+    });
+
+    it('shows no lobby view for a mode without one', () => {
+        renderLobby();
+
+        expect(screen.queryByText(/lobby with/)).toBeNull();
+    });
+});
+
+describe('HostStage', () => {
+    function renderStage(state: RoomState, onNext: () => void = () => undefined) {
+        return render(<HostStage state={state} onNext={onNext} />);
+    }
+
+    const timelineGuessing: RoomState = {
+        ...guessing,
+        settings: { mode: 'timeline', targetScore: 7 },
+        game: timelineGame([1985]),
+    };
+
+    it('counts every song of the playlist in Higher or Lower', () => {
+        renderStage({ ...guessing, turnNumber: 3 });
+
+        expect(screen.getByText('Song 3 of 10')).toBeTruthy();
+    });
+
+    it('leaves the starting song out of the count in Timeline', () => {
+        renderStage({ ...timelineGuessing, turnNumber: 3 });
+
+        expect(screen.getByText('Song 3 of 9')).toBeTruthy();
+    });
+
+    it("shows the game mode's stage view with the players' names", () => {
+        renderStage(guessing);
+
+        expect(screen.getByText('Higher or Lower stage for Sam')).toBeTruthy();
+    });
+
+    it('shows the Timeline stage view in a Timeline game', () => {
+        renderStage(timelineGuessing);
+
+        expect(screen.getByText('Timeline stage for Sam')).toBeTruthy();
+    });
+
+    it('shows no result while guessing', () => {
+        renderStage(guessing);
+
+        expect(screen.queryByRole('status')).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Next song' })).toBeNull();
+    });
+
+    it.each<[string, RoomState['lastResult'], string]>([
+        [
+            'a correct Higher or Lower guess',
+            {
+                mode: 'higher-or-lower',
+                playerId: 'sam-id',
+                correct: true,
+                track: revealedTrack(1991),
+                guess: { mode: 'higher-or-lower', side: 'after' },
+                previousYear: 1985,
+            },
+            'Correct! +1 point',
+        ],
+        [
+            'a wrong Timeline placement',
+            {
+                mode: 'timeline',
+                playerId: 'sam-id',
+                correct: false,
+                track: revealedTrack(1991),
+                guess: { mode: 'timeline', gap: 0 },
+                index: 1,
+            },
+            'Wrong, no point',
+        ],
+    ])('shows the result of %s at the reveal', (_, lastResult, banner) => {
+        renderStage({ ...guessing, phase: 'reveal', nextPlayerId: 'lea-id', lastResult });
+
+        expect(screen.getByRole('status').textContent).toContain(banner);
+        expect(screen.getByText('or Lea taps “Next song” on their phone')).toBeTruthy();
+    });
+
+    it('moves on with Next song at the reveal', () => {
+        const onNext = jest.fn();
+        renderStage(
+            {
+                ...timelineGuessing,
+                phase: 'reveal',
+                lastResult: {
+                    mode: 'timeline',
+                    playerId: 'sam-id',
+                    correct: true,
+                    track: revealedTrack(1991),
+                    guess: { mode: 'timeline', gap: 1 },
+                    index: 1,
+                },
+            },
+            onNext,
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: 'Next song' }));
+
+        expect(onNext).toHaveBeenCalled();
     });
 });
 
