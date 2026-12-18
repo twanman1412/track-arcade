@@ -1,4 +1,4 @@
-import { GameModeId, GameSettings, isValidGameSettings, pickGameSettings } from '@track-arcade/contracts';
+import { GAME_MODES, GameModeId, GameSettings, isValidGameSettings, pickGameSettings } from '@track-arcade/contracts';
 import { readJson, writeJson } from '../lib/storage';
 
 const KEY = 'track-arcade:settings';
@@ -14,10 +14,11 @@ interface Remembered {
  * or the stored ones fail `isValidGameSettings` at `now`. Never throws.
  */
 export function readRememberedSettings(now: Date = new Date()): GameSettings | null {
-    const { mode } = readRemembered();
-    if (typeof mode !== 'string') return null;
+    const { mode: stored } = readRemembered();
+    const mode = GAME_MODES.find((id) => id === stored);
+    if (!mode) return null;
 
-    return rememberedSettingsFor(mode as GameModeId, now);
+    return rememberedSettingsFor(mode, now);
 }
 
 /** The settings this host device last used for `mode`, or null when none pass `isValidGameSettings` at `now`. Never throws. */
