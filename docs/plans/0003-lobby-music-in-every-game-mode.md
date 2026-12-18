@@ -182,4 +182,9 @@ The core has two parts:
 
 ## Deviations
 
-<Filled in during implementation.>
+- **Core:** the `PLAYLIST_TOO_SHORT` comment in `ErrorCode` also changed: it said Timeline needs 2 songs, and now applies to every mode.
+- **S1, S2:** `judge`, like `toState`, throws a plain `Error` before `lobby` or `begin`.
+- **S3:** the "a `PLAYLIST_TOO_SHORT` from `changeSettings` changes nothing" path has no test, because no mode needs more than `MINIMUM_PLAYLIST_TRACKS` today and the constructor refuses shorter playlists. The code assigns only after `lobby` succeeds.
+- **S4:** `game.gateway.ts` needed no change beyond the core shim. Three tests built on a 1-song room were removed; the 1- and 2-song cases replace them. Tests that need a correct guess now pick the scoring side from `DEMO_PLAYLIST`, since the Starting song is drawn at random.
+- **W3, W4:** the behaviour was already in place after the core shims, so these tasks were tests and comments only.
+- **D1:** the docs `grep` in Integration also matches the web specs and a `remembered-settings.ts` comment that cover a stored `startingYear` on purpose; the criterion is about player-facing text.
