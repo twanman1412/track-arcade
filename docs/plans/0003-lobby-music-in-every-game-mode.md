@@ -144,7 +144,7 @@ The core has two parts:
 - **Owns:** `apps/web/src/host/HostLobby.tsx`, `apps/web/src/host/HostStage.tsx`, `apps/web/src/host/host.module.css`, `apps/web/src/host/host-screen.spec.tsx`
 - **Brief:** `HostLobby` shows a shared card in the aside, under the join panel where Timeline's card was: label _Starting song_ and a `SongCard` with `state.startingSong` and its `releaseYear`, the same markup `TimelineLobby` had. A mode's `LobbyView`, when it has one, goes below it. `HostStage` shows "Song N of M" with _M_ = `trackCount − 1` (the core shim already does; keep it and test it). Tests: the card in a Higher or Lower and a Timeline lobby (cover, title, artist, year); "Song 3 of 9" for a 10-song playlist in both modes; the `HostLobby views` tests move to a registry entry with a `LobbyView` shown under the card.
 - **Verify:** `npx jest -c apps/web/jest.config.cts apps/web/src/host/host-screen.spec.tsx`
-- [ ] Done
+- [x] Done
 
 ### W3. Settings form
 
@@ -152,7 +152,7 @@ The core has two parts:
 - **Owns:** `apps/web/src/host/GameSettingsForm.tsx`, `apps/web/src/host/GameSettingsForm.spec.tsx`
 - **Brief:** The form keeps building a mode's own fields from the registry, though no mode has any today. Drop the `now` it no longer needs for validation (`SettingsField.max(now)` still takes one). Tests: Higher or Lower shows the mode picker and _Target score_ only, no _Starting year_; changing the target reports `{ mode: 'higher-or-lower', targetScore }`; switching modes keeps the typed target score; settings arriving with a `startingYear` are reported without it. Move the starting-year tests to target-score ones, and keep the echo tests.
 - **Verify:** `npx jest -c apps/web/jest.config.cts apps/web/src/host/GameSettingsForm.spec.tsx`
-- [ ] Done
+- [x] Done
 
 ### W4. Remembered settings
 
