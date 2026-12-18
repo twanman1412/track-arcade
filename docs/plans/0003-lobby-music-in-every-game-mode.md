@@ -93,7 +93,7 @@ The core has two parts:
 - **Owns:** `apps/server/src/game/modes/higher-or-lower.ts`, `apps/server/src/game/modes/higher-or-lower.spec.ts`
 - **Brief:** `HigherOrLowerMode` keeps its `HigherOrLowerSettings` constructor (for `createGameMode`), but no setting decides the **Comparison year** any more. `lobby(start)` and `begin(start, shuffle)` set it to `start.startingSong.releaseYear`; `begin` returns `shuffle([...start.deck])`. `toState()` throws before `lobby` or `begin`, as Timeline's does. `lobby` never throws: the 2-song minimum is `Room`'s. `judge` is unchanged. Test through `GameMode` with `startOf`: the spec's _1990 Starting song, after on 1995 is correct, then 1995_ case; that the deck never holds the **Starting song**; that a second `begin` resets the year to the new start's.
 - **Verify:** `npx jest -c apps/server/jest.config.cts apps/server/src/game/modes/higher-or-lower.spec.ts`
-- [ ] Done
+- [x] Done
 
 ### S2. Timeline rules
 
@@ -101,7 +101,7 @@ The core has two parts:
 - **Owns:** `apps/server/src/game/modes/timeline.ts`, `apps/server/src/game/modes/timeline.spec.ts`
 - **Brief:** `TimelineMode` no longer draws anything. `lobby(start)` sets the **Row** to `[start.startingSong]`. `begin(start, shuffle)` does the same and returns `shuffle([...start.deck])`. Its own `MINIMUM_TRACKS` check goes: `deck` is never empty, because `Room` checks the minimum. `toState()` returns `{ mode, row }` as copies, and throws before `lobby` or `begin`. `judge` is unchanged. Move the tests to `startOf`; drop the ones about drawing, keeping the duplicate-song case at `Room` level (S3), and keep every placement test.
 - **Verify:** `npx jest -c apps/server/jest.config.cts apps/server/src/game/modes/timeline.spec.ts`
-- [ ] Done
+- [x] Done
 
 ### S3. Room owns the Starting song
 
@@ -160,7 +160,7 @@ The core has two parts:
 - **Owns:** `apps/web/src/host/remembered-settings.ts`, `apps/web/src/host/remembered-settings.spec.ts`
 - **Brief:** The frozen signatures without `now`. A stored `startingYear`, in either shape, is dropped; the old shape `{ targetScore, startingYear }` reads as Higher or Lower with that target. A starting year that used to be invalid (2027, 1899) no longer makes the stored settings invalid; an invalid target score still does. Update the comments.
 - **Verify:** `npx jest -c apps/web/jest.config.cts apps/web/src/host/remembered-settings.spec.ts`
-- [ ] Done
+- [x] Done
 
 ### D1. Player-facing docs
 
@@ -168,7 +168,7 @@ The core has two parts:
 - **Owns:** `apps/web/src/home/HomePage.tsx`, `docs/guides/how-to-play.md`, `ROADMAP.md`
 - **Brief:** No mention of a starting year the host chooses. The home page and the guide say the first year to beat is the year of the **Starting song**, the song that plays face up in the lobby, and that the lobby plays it in every mode. The guide's settings step lists the target score only. `ROADMAP.md`: the v1 line about 2000 says it now comes from the **Starting song**, and the settings item no longer names the starting year. Use the glossary's terms.
 - **Verify:** `grep -rni "starting year\|startingYear" apps/web/src docs/guides ROADMAP.md` prints nothing; `npx nx run web:typecheck`
-- [ ] Done
+- [x] Done
 
 ## Integration
 
