@@ -5,8 +5,6 @@ import { rememberedSettingsFor } from './remembered-settings';
 
 jest.mock('./remembered-settings');
 
-const CURRENT_YEAR = new Date().getFullYear();
-
 // A fake for the host device's remembered settings: what each mode was last played with.
 let remembered: Partial<Record<GameModeId, GameSettings>> = {};
 
@@ -40,10 +38,6 @@ function targetInput(): HTMLInputElement {
     return screen.getByLabelText(/target score/i) as HTMLInputElement;
 }
 
-function yearInput(): HTMLInputElement {
-    return screen.getByLabelText(/starting year/i) as HTMLInputElement;
-}
-
 function type(input: HTMLInputElement, value: string): void {
     fireEvent.change(input, { target: { value } });
 }
@@ -52,32 +46,40 @@ describe('GameSettingsForm', () => {
     it('renders the given settings', () => {
         renderForm({ mode: 'higher-or-lower', targetScore: 7 });
 
+        expect(modeOption(/higher or lower/i).checked).toBe(true);
         expect(targetInput().value).toBe('7');
-        expect(yearInput().value).toBe('1985');
     });
 
-    it('limits the inputs to the allowed ranges', () => {
+    it('shows the mode picker and only the target score for Higher or Lower', () => {
+        renderForm({ mode: 'higher-or-lower', targetScore: 10 });
+
+        expect(screen.getAllByRole('radio')).toHaveLength(2);
+        expect(screen.getAllByRole('spinbutton')).toEqual([targetInput()]);
+        expect(screen.queryByLabelText(/starting year/i)).toBeNull();
+    });
+
+    it('limits the target score to the allowed range', () => {
         renderForm();
 
         expect(targetInput()).toMatchObject({ type: 'number', min: '1', max: '50', step: '1' });
-        expect(yearInput()).toMatchObject({ type: 'number', min: '1900', max: String(CURRENT_YEAR), step: '1' });
     });
 
-    it('sends both fields when the target score changes to a valid value', () => {
+    it('sends the settings when the target score changes to a valid value', () => {
         const { changes } = renderForm({ mode: 'higher-or-lower', targetScore: 10 });
 
         type(targetInput(), '5');
 
-        expect(changes).toEqual([{ mode: 'higher-or-lower', targetScore: 5, startingYear: 1995 }]);
+        expect(changes).toEqual([{ mode: 'higher-or-lower', targetScore: 5 }]);
         expect(targetInput().getAttribute('aria-invalid')).toBe('false');
     });
 
-    it('sends both fields when the starting year changes to a valid value', () => {
-        const { changes } = renderForm({ mode: 'higher-or-lower', targetScore: 8 });
+    it('sends settings that arrived with a starting year without it', () => {
+        const withYear = { mode: 'higher-or-lower', targetScore: 10, startingYear: 1995 } as GameSettings;
+        const { changes } = renderForm(withYear);
 
-        type(yearInput(), '1985');
+        type(targetInput(), '6');
 
-        expect(changes).toEqual([{ mode: 'higher-or-lower', targetScore: 8, startingYear: 1985 }]);
+        expect(changes).toEqual([{ mode: 'higher-or-lower', targetScore: 6 }]);
     });
 
     it('accepts the target score limits', () => {
@@ -87,15 +89,6 @@ describe('GameSettingsForm', () => {
         type(targetInput(), '50');
 
         expect(changes.map((s) => s.targetScore)).toEqual([1, 50]);
-    });
-
-    it('accepts the starting year limits', () => {
-        const { changes } = renderForm();
-
-        type(yearInput(), '1900');
-        type(yearInput(), String(CURRENT_YEAR));
-
-        expect(changes.map((s) => ('startingYear' in s ? s.startingYear : null))).toEqual([1900, CURRENT_YEAR]);
     });
 
     it.each(['0', '51', '10.5', ''])('marks a target score of "%s" invalid and sends nothing', (value) => {
@@ -108,19 +101,6 @@ describe('GameSettingsForm', () => {
         expect(screen.getByText('1 to 50')).toBeTruthy();
     });
 
-    it.each(['1899', String(CURRENT_YEAR + 1), '1999.5'])(
-        'marks a starting year of "%s" invalid and sends nothing',
-        (value) => {
-            const { changes } = renderForm();
-
-            type(yearInput(), value);
-
-            expect(changes).toEqual([]);
-            expect(yearInput().getAttribute('aria-invalid')).toBe('true');
-            expect(screen.getByText(`1900 to ${CURRENT_YEAR}`)).toBeTruthy();
-        },
-    );
-
     it('keeps the invalid draft so the host can keep typing', () => {
         renderForm();
 
@@ -129,17 +109,7 @@ describe('GameSettingsForm', () => {
         expect(targetInput().value).toBe('');
     });
 
-    it('sends nothing while the other field is invalid', () => {
-        const { changes } = renderForm();
-
-        type(targetInput(), '51');
-        type(yearInput(), '1985');
-
-        expect(changes).toEqual([]);
-    });
-
     it('resets the draft when new settings arrive', () => {
-        const onChange = (): void => undefined;
         const { rerender } = renderForm({ mode: 'higher-or-lower', targetScore: 10 });
         type(targetInput(), '51');
 
@@ -147,12 +117,11 @@ describe('GameSettingsForm', () => {
             <GameSettingsForm
                 settings={{ mode: 'higher-or-lower', targetScore: 3 }}
                 trackCount={10}
-                onChange={onChange}
+                onChange={() => undefined}
             />,
         );
 
         expect(targetInput().value).toBe('3');
-        expect(yearInput().value).toBe('1970');
         expect(targetInput().getAttribute('aria-invalid')).toBe('false');
     });
 
@@ -196,28 +165,10 @@ describe('GameSettingsForm', () => {
         expect(targetInput().value).toBe('15');
     });
 
-    it("keeps the other field's draft when a change comes back", () => {
-        const { rerender } = renderForm({ mode: 'higher-or-lower', targetScore: 10 });
-        type(targetInput(), '7');
-        type(yearInput(), '198');
-
-        rerender(
-            <GameSettingsForm
-                settings={{ mode: 'higher-or-lower', targetScore: 7 }}
-                trackCount={10}
-                onChange={() => undefined}
-            />,
-        );
-
-        expect(targetInput().value).toBe('7');
-        expect(yearInput().value).toBe('198');
-    });
-
-    it('disables both inputs and the mode picker when disabled', () => {
+    it('disables the target score and the mode picker when disabled', () => {
         renderForm(undefined, true);
 
         expect(targetInput().disabled).toBe(true);
-        expect(yearInput().disabled).toBe(true);
         expect(modeOption(/higher or lower/i).disabled).toBe(true);
         expect(modeOption(/timeline/i).disabled).toBe(true);
     });
@@ -235,30 +186,25 @@ describe('GameSettingsForm', () => {
             expect(screen.getByText('Take turns placing each song in a shared row, in release order.')).toBeTruthy();
         });
 
-        it('shows the starting year for Higher or Lower', () => {
-            renderForm({ mode: 'higher-or-lower', targetScore: 10 });
-
-            expect(screen.queryByLabelText(/starting year/i)).not.toBeNull();
-        });
-
         it('shows only the target score for Timeline', () => {
             renderForm({ mode: 'timeline', targetScore: 6 });
 
+            expect(screen.getAllByRole('spinbutton')).toEqual([targetInput()]);
             expect(targetInput().value).toBe('6');
-            expect(screen.queryByLabelText(/starting year/i)).toBeNull();
         });
 
-        it('disables Timeline with a hint when the playlist has 1 song', () => {
+        it('disables every mode with a hint when the playlist has 1 song', () => {
             renderForm(undefined, false, 1);
 
+            expect(modeOption(/higher or lower/i).disabled).toBe(true);
             expect(modeOption(/timeline/i).disabled).toBe(true);
-            expect(modeOption(/higher or lower/i).disabled).toBe(false);
-            expect(screen.getByText('Needs at least 2 songs')).toBeTruthy();
+            expect(screen.getAllByText('Needs at least 2 songs')).toHaveLength(2);
         });
 
-        it('enables Timeline when the playlist has 2 songs', () => {
+        it('enables every mode when the playlist has 2 songs', () => {
             renderForm(undefined, false, 2);
 
+            expect(modeOption(/higher or lower/i).disabled).toBe(false);
             expect(modeOption(/timeline/i).disabled).toBe(false);
             expect(screen.queryByText('Needs at least 2 songs')).toBeNull();
         });
@@ -270,32 +216,21 @@ describe('GameSettingsForm', () => {
             fireEvent.click(modeOption(/timeline/i));
 
             expect(changes).toEqual([
-                { mode: 'higher-or-lower', targetScore: 7, startingYear: 1995 },
+                { mode: 'higher-or-lower', targetScore: 7 },
                 { mode: 'timeline', targetScore: 7 },
             ]);
             expect(modeOption(/timeline/i).checked).toBe(true);
             expect(targetInput().value).toBe('7');
-            expect(screen.queryByLabelText(/starting year/i)).toBeNull();
         });
 
-        it("fills the new mode's fields from its remembered settings", () => {
-            remembered['higher-or-lower'] = { mode: 'higher-or-lower', targetScore: 10 };
+        it('keeps the target score typed over the remembered one of the new mode', () => {
+            remembered['higher-or-lower'] = { mode: 'higher-or-lower', targetScore: 3 };
             const { changes } = renderForm({ mode: 'timeline', targetScore: 8 });
 
             fireEvent.click(modeOption(/higher or lower/i));
 
-            expect(yearInput().value).toBe('1995');
             expect(targetInput().value).toBe('8');
-            expect(changes).toEqual([{ mode: 'higher-or-lower', targetScore: 8, startingYear: 1995 }]);
-        });
-
-        it("fills the new mode's fields from its defaults when nothing is remembered", () => {
-            const { changes } = renderForm({ mode: 'timeline', targetScore: 8 });
-
-            fireEvent.click(modeOption(/higher or lower/i));
-
-            expect(yearInput().value).toBe('2000');
-            expect(changes).toEqual([{ mode: 'higher-or-lower', targetScore: 8, startingYear: 2000 }]);
+            expect(changes).toEqual([{ mode: 'higher-or-lower', targetScore: 8 }]);
         });
 
         it('switches mode but reports nothing while the target score is invalid', () => {
@@ -350,7 +285,6 @@ describe('GameSettingsForm', () => {
 
             expect(modeOption(/timeline/i).checked).toBe(true);
             expect(targetInput().value).toBe('3');
-            expect(screen.queryByLabelText(/starting year/i)).toBeNull();
         });
     });
 });
