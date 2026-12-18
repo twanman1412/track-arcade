@@ -5,6 +5,7 @@ import {
     DEFAULT_GAME_SETTINGS,
     GameSettings,
     RoomState,
+    Side,
     TimelineState,
     ServerToClientEvents,
 } from '@track-arcade/contracts';
@@ -79,6 +80,21 @@ describe('GameGateway (integration)', () => {
             .spyOn(global, 'setTimeout')
             .mockImplementation(((callback: () => void, ms?: number) =>
                 realSetTimeout(callback, ms === RECONNECT_GRACE_MS ? 0 : ms)) as typeof setTimeout);
+    }
+
+    /** The side that wins the current Higher or Lower turn of a demo room, looked up from the demo playlist. */
+    function winningSide(state: RoomState): Side {
+        if (state.game.mode !== 'higher-or-lower') throw new Error(`Expected Higher or Lower, got ${state.game.mode}`);
+        const track = DEMO_PLAYLIST.tracks.find((t) => t.uri === state.currentTrack?.uri);
+        if (!track) throw new Error('The current song is not in the demo playlist');
+        return track.releaseYear >= state.game.comparisonYear ? 'after' : 'before';
+    }
+
+    /** Starts a demo game and lets Alice score its first turn. */
+    async function startAndScore(game: { host: Client; alice: TestClient }) {
+        await call(game.host, 'host:start');
+        const guessing = await until(game.alice, (s) => s.phase === 'guessing');
+        await call(game.alice, 'player:guess', { guess: { mode: 'higher-or-lower', side: winningSide(guessing) } });
     }
 
     async function setUpGame(settings?: GameSettings) {
@@ -186,8 +202,9 @@ describe('GameGateway (integration)', () => {
 
             const state = await until(host, (s) => s.players.length === 2);
 
-            expect(state.settings).toEqual(DEFAULT_GAME_SETTINGS);
-            expect(state.game).toEqual({ mode: 'higher-or-lower', comparisonYear: 2000 });
+            expect(state.settings).toEqual({ mode: 'higher-or-lower', targetScore: 10 });
+            expect(DEMO_PLAYLIST.tracks).toContainEqual(state.startingSong);
+            expect(state.game).toEqual({ mode: 'higher-or-lower', comparisonYear: state.startingSong.releaseYear });
         });
 
         it('creates a room with the given settings', async () => {
@@ -195,8 +212,23 @@ describe('GameGateway (integration)', () => {
 
             const state = await until(host, (s) => s.players.length === 2);
 
-            expect(state.settings).toEqual({ mode: 'higher-or-lower', targetScore: 5, startingYear: 1995 });
-            expect(state.game).toEqual({ mode: 'higher-or-lower', comparisonYear: 1995 });
+            expect(state.settings).toEqual({ mode: 'higher-or-lower', targetScore: 5 });
+            expect(state.game).toEqual({ mode: 'higher-or-lower', comparisonYear: state.startingSong.releaseYear });
+        });
+
+        it.each([1800, 2000])('creates a room with a starting year of %i and leaves it out', async (startingYear) => {
+            const host = await connect();
+
+            const res = await call(host, 'host:create', {
+                playlistId: 'demo',
+                accessToken: 'unused',
+                settings: { mode: 'higher-or-lower', targetScore: 5, startingYear },
+            });
+
+            expect(res).toMatchObject({ ok: true });
+            const state = await until(host, () => true);
+            expect(state.settings).toEqual({ mode: 'higher-or-lower', targetScore: 5 });
+            expect(state.game).toEqual({ mode: 'higher-or-lower', comparisonYear: state.startingSong.releaseYear });
         });
 
         it('rejects creating a room with invalid settings before loading the playlist', async () => {
@@ -206,7 +238,7 @@ describe('GameGateway (integration)', () => {
             const res = await call(host, 'host:create', {
                 playlistId: '37i9dQZF1DXcBWIGoYBM5M',
                 accessToken: 'spotify-token',
-                settings: { mode: 'higher-or-lower', targetScore: 0, startingYear: 1995 },
+                settings: { mode: 'higher-or-lower', targetScore: 0 },
             });
 
             expect(res).toMatchObject({ ok: false, error: 'INVALID_SETTINGS' });
@@ -217,42 +249,61 @@ describe('GameGateway (integration)', () => {
 
         it('sends changed settings in the lobby to every socket in the room', async () => {
             const { host, alice, bob } = await setUpGame();
+            const before = await until(host, (s) => s.players.length === 2);
 
-            const res = await call(host, 'host:settings', {
-                mode: 'higher-or-lower',
-                targetScore: 7,
-                startingYear: 1985,
-            });
+            const res = await call(host, 'host:settings', { mode: 'higher-or-lower', targetScore: 7 });
 
             expect(res).toEqual({ ok: true });
             for (const socket of [host, alice, bob]) {
                 const state = await until(socket, (s) => s.settings.targetScore === 7);
-                expect(state.settings).toEqual({ mode: 'higher-or-lower', targetScore: 7, startingYear: 1985 });
-                expect(state.game).toEqual({ mode: 'higher-or-lower', comparisonYear: 1985 });
+                expect(state.settings).toEqual({ mode: 'higher-or-lower', targetScore: 7 });
+                expect(state.startingSong).toEqual(before.startingSong);
+                expect(state.game).toEqual(before.game);
             }
         });
 
-        it('judges the first guess against the changed starting year', async () => {
+        it.each([1800, 2000])(
+            'accepts changed settings with a starting year of %i and leaves it out',
+            async (startingYear) => {
+                const { host } = await setUpGame();
+                const before = await until(host, (s) => s.players.length === 2);
+
+                const res = await call(host, 'host:settings', {
+                    mode: 'higher-or-lower',
+                    targetScore: 7,
+                    startingYear,
+                });
+
+                expect(res).toEqual({ ok: true });
+                const state = await until(host, (s) => s.settings.targetScore === 7);
+                expect(state.settings).toEqual({ mode: 'higher-or-lower', targetScore: 7 });
+                expect(state.game).toEqual({
+                    mode: 'higher-or-lower',
+                    comparisonYear: before.startingSong.releaseYear,
+                });
+            },
+        );
+
+        it('judges the first guess against the starting song year', async () => {
             const { host, alice } = await setUpGame();
-            await call(host, 'host:settings', { mode: 'higher-or-lower', targetScore: 10, startingYear: 1985 });
             await call(host, 'host:start');
-            await until(alice, (s) => s.phase === 'guessing');
+            const guessing = await until(alice, (s) => s.phase === 'guessing');
 
             await call(alice, 'player:guess', { guess: { mode: 'higher-or-lower', side: 'after' } });
 
             const reveal = await until(host, (s) => s.phase === 'reveal');
-            const result = reveal.lastResult;
-            expect(result).toMatchObject({ mode: 'higher-or-lower', previousYear: 1985 });
-            expect(result?.correct).toBe((result?.track.releaseYear ?? 0) >= 1985);
+            const songYear = guessing.startingSong.releaseYear;
+            expect(guessing.game).toEqual({ mode: 'higher-or-lower', comparisonYear: songYear });
+            expect(reveal.lastResult).toMatchObject({ mode: 'higher-or-lower', previousYear: songYear });
+            expect(reveal.lastResult?.correct).toBe((reveal.lastResult?.track.releaseYear ?? 0) >= songYear);
         });
 
         it('ends the game on the first correct guess with a target of 1', async () => {
-            const { host, alice, aliceSession } = await setUpGame();
-            await call(host, 'host:settings', { mode: 'higher-or-lower', targetScore: 1, startingYear: 1900 });
-            await call(host, 'host:start');
-            await until(alice, (s) => s.phase === 'guessing');
+            const game = await setUpGame();
+            const { host, aliceSession } = game;
+            await call(host, 'host:settings', { mode: 'higher-or-lower', targetScore: 1 });
 
-            await call(alice, 'player:guess', { guess: { mode: 'higher-or-lower', side: 'after' } });
+            await startAndScore(game);
 
             const ended = await until(host, (s) => s.phase === 'ended');
             expect(ended.winnerIds).toEqual([aliceSession.playerId]);
@@ -282,18 +333,14 @@ describe('GameGateway (integration)', () => {
 
         it('rejects settings outside the limits and keeps the settings', async () => {
             const { host, alice } = await setUpGame();
-            const thisYear = new Date().getFullYear();
             const invalid: unknown[] = [
-                { mode: 'higher-or-lower', targetScore: 0, startingYear: 2000 },
-                { mode: 'higher-or-lower', targetScore: 51, startingYear: 2000 },
-                { mode: 'higher-or-lower', targetScore: -1, startingYear: 2000 },
-                { mode: 'higher-or-lower', targetScore: 10.5, startingYear: 2000 },
-                { mode: 'higher-or-lower', targetScore: '10', startingYear: 2000 },
-                { startingYear: 2000 },
-                { mode: 'higher-or-lower', targetScore: 10, startingYear: 1899 },
-                { mode: 'higher-or-lower', targetScore: 10, startingYear: thisYear + 1 },
-                { mode: 'higher-or-lower', targetScore: 10, startingYear: 1999.5 },
-                { mode: 'higher-or-lower', targetScore: 10 },
+                { mode: 'higher-or-lower', targetScore: 0 },
+                { mode: 'higher-or-lower', targetScore: 51 },
+                { mode: 'higher-or-lower', targetScore: -1 },
+                { mode: 'higher-or-lower', targetScore: 10.5 },
+                { mode: 'higher-or-lower', targetScore: '10' },
+                { mode: 'higher-or-lower', startingYear: 2000 },
+                { targetScore: 10 },
                 null,
             ];
 
@@ -317,14 +364,12 @@ describe('GameGateway (integration)', () => {
             const duringGuessing = await call(host, 'host:settings', {
                 mode: 'higher-or-lower',
                 targetScore: 3,
-                startingYear: 1970,
             });
             await call(alice, 'player:guess', { guess: { mode: 'higher-or-lower', side: 'after' } });
             await until(host, (s) => s.phase === 'reveal');
             const duringReveal = await call(host, 'host:settings', {
                 mode: 'higher-or-lower',
                 targetScore: 3,
-                startingYear: 1970,
             });
 
             expect(duringGuessing).toMatchObject({ ok: false, error: 'WRONG_PHASE' });
@@ -333,19 +378,14 @@ describe('GameGateway (integration)', () => {
         });
 
         it('changes the settings on game over for the next game', async () => {
-            const { host, alice, aliceSession } = await setUpGame({
-                mode: 'higher-or-lower',
-                targetScore: 1,
-            });
-            await call(host, 'host:start');
-            await until(alice, (s) => s.phase === 'guessing');
-            await call(alice, 'player:guess', { guess: { mode: 'higher-or-lower', side: 'after' } });
+            const game = await setUpGame({ mode: 'higher-or-lower', targetScore: 1 });
+            const { host, aliceSession } = game;
+            await startAndScore(game);
             const ended = await until(host, (s) => s.phase === 'ended');
 
             const res = await call(host, 'host:settings', {
                 mode: 'higher-or-lower',
                 targetScore: 3,
-                startingYear: 1970,
             });
 
             expect(res).toEqual({ ok: true });
@@ -353,11 +393,16 @@ describe('GameGateway (integration)', () => {
             expect(changed.phase).toBe('ended');
             expect(changed.winnerIds).toEqual([aliceSession.playerId]);
             expect(changed.players).toEqual(ended.players);
+            expect(changed.startingSong).toEqual(ended.startingSong);
 
             await call(host, 'host:restart');
             const restarted = await until(host, (s) => s.phase !== 'ended');
-            expect(restarted.settings).toEqual({ mode: 'higher-or-lower', targetScore: 3, startingYear: 1970 });
-            expect(restarted.game).toEqual({ mode: 'higher-or-lower', comparisonYear: 1970 });
+            expect(restarted.settings).toEqual({ mode: 'higher-or-lower', targetScore: 3 });
+            expect(DEMO_PLAYLIST.tracks).toContainEqual(restarted.startingSong);
+            expect(restarted.game).toEqual({
+                mode: 'higher-or-lower',
+                comparisonYear: restarted.startingSong.releaseYear,
+            });
         });
 
         it('only lets the host change the settings', async () => {
@@ -366,18 +411,15 @@ describe('GameGateway (integration)', () => {
             const res = await call(alice, 'host:settings', {
                 mode: 'higher-or-lower',
                 targetScore: 3,
-                startingYear: 1970,
             });
 
             expect(res).toMatchObject({ ok: false, error: 'NOT_HOST' });
         });
     });
 
-    /** A room on a one-song playlist, loaded through a stubbed Spotify. */
-    async function createWithOneSong(host: Client, settings?: GameSettings) {
-        const fetchPlaylist = jest
-            .spyOn(app.get(SpotifyService), 'fetchPlaylist')
-            .mockResolvedValue(playlistOf([1990]));
+    /** Creates a room on a playlist of one song per year, loaded through a stubbed Spotify. */
+    async function createWithSongs(host: Client, years: number[], settings?: GameSettings) {
+        const fetchPlaylist = jest.spyOn(app.get(SpotifyService), 'fetchPlaylist').mockResolvedValue(playlistOf(years));
         try {
             return await call<{ code: string }>(host, 'host:create', {
                 playlistId: '37i9dQZF1DXcBWIGoYBM5M',
@@ -453,13 +495,19 @@ describe('GameGateway (integration)', () => {
             expect(after.startingSong).toEqual(before.startingSong);
         });
 
-        it('switches a Timeline lobby to Higher or Lower at the starting year', async () => {
-            const { host } = await setUpGame({ mode: 'timeline', targetScore: 10 });
+        it('keeps the starting song through a switch to Timeline and back, at its year', async () => {
+            const { host } = await setUpGame();
+            const before = await until(host, (s) => s.players.length === 2);
 
+            await call(host, 'host:settings', { mode: 'timeline', targetScore: 10 });
+            const timeline = await until(host, (s) => s.settings.mode === 'timeline');
             await call(host, 'host:settings', { mode: 'higher-or-lower', targetScore: 10, startingYear: 1977 });
+            const back = await until(host, (s) => s.settings.mode === 'higher-or-lower');
 
-            const state = await until(host, (s) => s.settings.mode === 'higher-or-lower');
-            expect(state.game).toEqual({ mode: 'higher-or-lower', comparisonYear: 1977 });
+            expect(timeline.startingSong).toEqual(before.startingSong);
+            expect(timelineOf(timeline).row).toEqual([before.startingSong]);
+            expect(back.startingSong).toEqual(before.startingSong);
+            expect(back.game).toEqual({ mode: 'higher-or-lower', comparisonYear: before.startingSong.releaseYear });
         });
 
         it('rejects a mode change during guessing and reveal and changes nothing', async () => {
@@ -481,13 +529,9 @@ describe('GameGateway (integration)', () => {
         });
 
         it('switches to Timeline on game over and plays it after the restart', async () => {
-            const { host, alice, aliceSession } = await setUpGame({
-                mode: 'higher-or-lower',
-                targetScore: 1,
-            });
-            await call(host, 'host:start');
-            await until(alice, (s) => s.phase === 'guessing');
-            await call(alice, 'player:guess', { guess: { mode: 'higher-or-lower', side: 'after' } });
+            const game = await setUpGame({ mode: 'higher-or-lower', targetScore: 1 });
+            const { host, aliceSession } = game;
+            await startAndScore(game);
             const ended = await until(host, (s) => s.phase === 'ended');
 
             const res = await call(host, 'host:settings', { mode: 'timeline', targetScore: 10 });
@@ -496,67 +540,54 @@ describe('GameGateway (integration)', () => {
             const changed = await until(host, (s) => s.settings.mode === 'timeline');
             expect(changed.phase).toBe('ended');
             expect(changed.game).toEqual(ended.game);
+            expect(changed.startingSong).toEqual(ended.startingSong);
             expect(changed.players).toEqual(ended.players);
             expect(changed.winnerIds).toEqual([aliceSession.playerId]);
 
             expect(await call(host, 'host:restart')).toEqual({ ok: true });
             const restarted = await until(host, (s) => s.phase === 'guessing');
-            expect(timelineOf(restarted).row).toHaveLength(1);
+            expect(DEMO_PLAYLIST.tracks).toContainEqual(restarted.startingSong);
+            expect(timelineOf(restarted).row).toEqual([restarted.startingSong]);
             expect(restarted.players.every((p) => p.score === 0)).toBe(true);
         });
 
-        it('rejects creating a Timeline room with a one-song playlist', async () => {
+        it.each<[string, GameSettings | undefined]>([
+            ['Higher or Lower', { mode: 'higher-or-lower', targetScore: 10 }],
+            ['Timeline', { mode: 'timeline', targetScore: 10 }],
+            ['no settings', undefined],
+        ])('rejects creating a room with a one-song playlist for %s', async (_, settings) => {
             const host = await connect();
 
-            const res = await createWithOneSong(host, { mode: 'timeline', targetScore: 10 });
+            const res = await createWithSongs(host, [1990], settings);
 
             expect(res).toMatchObject({ ok: false, error: 'PLAYLIST_TOO_SHORT' });
             expect(host.states).toEqual([]);
             expect(await call(host, 'host:start')).toMatchObject({ ok: false, error: 'NOT_HOST' });
         });
 
-        it('rejects switching to Timeline with a one-song playlist and keeps the room', async () => {
+        it.each<[string, GameSettings, Record<string, unknown>]>([
+            [
+                'Higher or Lower',
+                { mode: 'higher-or-lower', targetScore: 10 },
+                { mode: 'higher-or-lower', side: 'before' },
+            ],
+            ['Timeline', { mode: 'timeline', targetScore: 10 }, { mode: 'timeline', gap: 0 }],
+        ])('plays one turn on a two-song playlist in %s', async (_, settings, guess) => {
             const host = await connect();
-            const created = await createWithOneSong(host);
-            if (!created.ok) throw new Error(created.message);
-            const before = await until(host, () => true);
-
-            const res = await call(host, 'host:settings', { mode: 'timeline', targetScore: 10 });
-
-            expect(res).toMatchObject({ ok: false, error: 'PLAYLIST_TOO_SHORT' });
-            expect(latest(host)).toEqual(before);
-        });
-
-        it('rejects switching to Timeline during guessing as the wrong phase before checking the playlist', async () => {
-            const host = await connect();
-            const created = await createWithOneSong(host);
-            if (!created.ok) throw new Error(created.message);
-            const alice = await connect();
-            await call(alice, 'player:join', { code: created.data.code, nickname: 'Alice' });
-            await call(host, 'host:start');
-            const guessing = await until(host, (s) => s.phase === 'guessing');
-
-            const res = await call(host, 'host:settings', { mode: 'timeline', targetScore: 10 });
-
-            expect(res).toMatchObject({ ok: false, error: 'WRONG_PHASE' });
-            expect(latest(host)).toEqual(guessing);
-        });
-
-        it('still plays Higher or Lower with a one-song playlist', async () => {
-            const host = await connect();
-            const created = await createWithOneSong(host);
+            const created = await createWithSongs(host, [1990, 2000], settings);
             if (!created.ok) throw new Error(created.message);
             const alice = await connect();
             await call(alice, 'player:join', { code: created.data.code, nickname: 'Alice' });
 
             expect(await call(host, 'host:start')).toEqual({ ok: true });
-            await until(alice, (s) => s.phase === 'guessing');
-            expect(await call(alice, 'player:guess', { guess: { mode: 'higher-or-lower', side: 'before' } })).toEqual({
-                ok: true,
-            });
+            const guessing = await until(alice, (s) => s.phase === 'guessing');
+            expect(await call(alice, 'player:guess', { guess })).toEqual({ ok: true });
+            await until(host, (s) => s.phase === 'reveal');
+            expect(await call(host, 'turn:next')).toEqual({ ok: true });
 
-            const reveal = await until(host, (s) => s.phase === 'reveal');
-            expect(reveal.lastResult).toMatchObject({ mode: 'higher-or-lower', previousYear: 2000 });
+            const ended = await until(host, (s) => s.phase === 'ended');
+            expect(guessing.currentTrack?.uri).not.toBe(guessing.startingSong.uri);
+            expect(ended.turnNumber).toBe(1);
         });
     });
 
@@ -727,13 +758,9 @@ describe('GameGateway (integration)', () => {
         });
 
         it('takes a removed winner out of the winners on game over', async () => {
-            const { host, alice, aliceSession } = await setUpGame({
-                mode: 'higher-or-lower',
-                targetScore: 1,
-            });
-            await call(host, 'host:start');
-            await until(alice, (s) => s.phase === 'guessing');
-            await call(alice, 'player:guess', { guess: { mode: 'higher-or-lower', side: 'after' } });
+            const game = await setUpGame({ mode: 'higher-or-lower', targetScore: 1 });
+            const { host, aliceSession } = game;
+            await startAndScore(game);
             await until(host, (s) => s.phase === 'ended' && s.winnerIds.length === 1);
 
             await call(host, 'host:remove-player', { playerId: aliceSession.playerId });
@@ -749,7 +776,7 @@ describe('GameGateway (integration)', () => {
             await call(host, 'host:remove-player', { playerId: aliceSession.playerId });
             await until(bob, (s) => s.players.length === 1);
             const statesAtRemoval = alice.states.length;
-            await call(host, 'host:settings', { mode: 'higher-or-lower', targetScore: 4, startingYear: 1990 });
+            await call(host, 'host:settings', { mode: 'higher-or-lower', targetScore: 4 });
             await until(bob, (s) => s.settings.targetScore === 4);
 
             expect(alice.removals).toEqual(['The host removed you from the game.']);
@@ -769,13 +796,9 @@ describe('GameGateway (integration)', () => {
         });
 
         it('lets a removed player join again with the same nickname at 0 points', async () => {
-            const { host, alice, code, aliceSession } = await setUpGame({
-                mode: 'higher-or-lower',
-                targetScore: 5,
-            });
-            await call(host, 'host:start');
-            await until(alice, (s) => s.phase === 'guessing');
-            await call(alice, 'player:guess', { guess: { mode: 'higher-or-lower', side: 'after' } });
+            const game = await setUpGame({ mode: 'higher-or-lower', targetScore: 5 });
+            const { host, alice, code, aliceSession } = game;
+            await startAndScore(game);
             await until(host, (s) => s.players.some((p) => p.id === aliceSession.playerId && p.score === 1));
             await call(host, 'host:remove-player', { playerId: aliceSession.playerId });
 
