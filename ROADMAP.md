@@ -29,10 +29,11 @@ Migrate the project into an Nx monorepo featuring an authoritative NestJS server
 
 ---
 
-## v1.1 (Remote mode & Game Settings)
+## v1.1 (Game Settings & Game Modes)
 
-- **Remote mode:** Players join from separate locations; all players authenticate with Spotify Premium to enable synchronized audio streaming on each player's local device. Because every player's device plays music, every device needs a secure context, so Remote mode requires HTTPS; the app offers it only in a secure context.
 - [x] **Configurable Game Settings:** Host chooses the target score and the starting year, and can remove a player from the room.
+- **Game Modes:** Host chooses the game mode for each game, with settings per mode ([spec 0002](docs/specs/0002-game-modes-and-timeline.md)).
+- **Timeline:** A second game mode in which players take turns placing each song in a shared row of songs in release order.
 
 ---
 
@@ -44,7 +45,14 @@ Expand Track Arcade into a persistent platform with cross-game progression and s
 - **Persistent Profiles & Statistics:** Match history, player profiles, win-loss records, and global/friend leaderboards.
 - **Simultaneous Round Play:** Optional fast-paced game modes where all players submit guesses simultaneously under a countdown timer.
 - **Additional Game Modes:**
-  - Placing songs chronologically on a shared timeline
   - Guessing the song from a short audio clip
   - Guessing the song from progressively revealing hints
 - **Social Features:** Friend lists, party chat, and custom room settings.
+
+---
+
+## Later
+
+Not scheduled yet:
+
+- **Remote mode:** Players join from separate locations; all players authenticate with Spotify Premium to enable synchronized audio streaming on each player's local device. Because every player's device plays music, every device needs a secure context, so Remote mode requires HTTPS; the app offers it only in a secure context.
