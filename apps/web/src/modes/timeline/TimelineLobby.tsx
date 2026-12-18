@@ -1,6 +1,18 @@
+import { SongCard } from '../../host/SongCard';
+import ui from '../../ui/ui.module.css';
 import { LobbyViewProps } from '../types';
+import styles from './timeline.module.css';
 
-/** Stub: rendered by the registry until its task builds it. */
-export function TimelineLobby(_props: LobbyViewProps) {
-    return null;
+/** Big screen, lobby: the Starting song, face up. */
+export function TimelineLobby({ state }: LobbyViewProps) {
+    if (state.game.mode !== 'timeline') return null;
+
+    const { startingSong } = state.game;
+
+    return (
+        <section className={styles.lobby}>
+            <p className={ui.label}>Starting song</p>
+            <SongCard track={startingSong} revealedYear={startingSong.releaseYear} />
+        </section>
+    );
 }
