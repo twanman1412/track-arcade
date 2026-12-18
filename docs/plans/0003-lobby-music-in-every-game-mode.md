@@ -79,7 +79,11 @@ The core has two parts:
 - **Web.** `use-host-playback.ts` [W1] plays `state.startingSong.uri` in the lobby. `HostStage.tsx` [W2] shows _M_ as `trackCount − 1`. `GameSettingsForm.tsx` [W3] calls `isValidGameSettings` without `now`. `remembered-settings.ts` [W4] drops `now`. `HomePage.tsx` [D1] drops the sentence that reads `DEFAULT_SETTINGS_BY_MODE['higher-or-lower'].startingYear`. The web specs [owners below] get shape-only edits: no `startingYear`, no `TimelineState.startingSong`, `startingSong` from the fixture.
 
 - **Verify:** `make lint` passes. `npx nx run contracts:test` passes. `npx nx run web:test` passes except tests that assert behaviour the spec changes; list those under the checkbox with their owning task.
-- [ ] Done
+- [x] Done
+  - Baseline before the core: `make lint` clean; contracts 52/52, web 176/176, server 201/201.
+  - Expected web failures after the core (34): W1 `HostPage.spec.tsx` (10: remembered settings, the Higher or Lower fallback, the lobby pause); W2 `host-screen.spec.tsx` (6: the four settings tests that look for _Starting year_, `HostLobby views`, Higher or Lower song count); W3 `GameSettingsForm.spec.tsx` (17: the starting-year field and mode picker tests); W4 `remembered-settings.spec.ts` (1: a starting year after now).
+  - Expected server failures: S1 `higher-or-lower.spec.ts`, S2 `timeline.spec.ts`, S3 `room.spec.ts` and `rooms.service.spec.ts`, S4 `game.gateway.spec.ts`.
+  - `make lint` has 6 `no-unused-vars` warnings on the throwing shims in S1 and S2.
 
 ## Tasks
 
