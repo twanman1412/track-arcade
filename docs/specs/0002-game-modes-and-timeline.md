@@ -181,7 +181,7 @@ A placement is correct when the song's year is between its two neighbours' years
 - [x] With target score 2, the player whose second placement is correct wins, and `row` on the game-over screen includes that last song.
 - [x] Removing the active player during a Timeline turn gives the next player the same song and the same `row`.
 - [x] `host:restart` after a Timeline game starts with a new `row` of one song, every score at 0, and no song played twice in the new game.
-- [ ] In a Timeline lobby, the host screen shows the **Starting song**'s cover, title, artist and year, and plays it. Without a click to allow audio yet, it shows the existing "start playback" prompt.
+- [x] In a Timeline lobby, the host screen shows the **Starting song**'s cover, title, artist and year, and plays it. Without a click to allow audio yet, it shows the existing "start playback" prompt.
 - [x] On the active player's phone, the **Row** appears as a list with a **Gap** before, between and after its songs. _Place_ is disabled until a **Gap** is selected, and tapping it sends `player:guess` with that gap. The other phones show _<nickname> is placing the song_.
 - [x] At the reveal, the big screen shows the song at the chosen **Gap** with its year. When the placement is correct it ends there, and when it is wrong it ends at `lastResult.index`. With `prefers-reduced-motion`, it shows the final place with the chosen **Gap** marked, without movement.
 - [x] At the reveal, the phones show _Correct_ or _Wrong_ and the song's title and year, and the next player or the host can move on with _Next song_, as in Higher or Lower.

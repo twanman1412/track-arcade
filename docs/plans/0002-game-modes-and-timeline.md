@@ -229,7 +229,7 @@ The core has two parts:
   - `make dev` in demo mode, with the `run` skill: create a Timeline room, check the **Starting song** in the lobby, join two phones, play to the game-over screen, switch to Higher or Lower there and play again; check the reveal with reduced motion emulated.
   - With a Spotify login (by hand, the user): the **Starting song** plays as lobby music after the click prompt.
   - Tick each acceptance criterion in the spec.
-- [ ] Done
+- [x] Done
 
 ## Deviations
 
