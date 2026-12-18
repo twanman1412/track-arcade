@@ -178,7 +178,7 @@ The core has two parts:
   - Lint, types and format: `make lint`.
   - Demo criterion, by hand: `make dev` with `DEMO_MODE=true`, then on http://127.0.0.1:3000/host play a Higher or Lower game and a Timeline game from the lobby to the game-over screen, with one phone tab. Check the _Starting song_ card in both lobbies, a mode switch that keeps the music playing, a first **Comparison year** equal to the card's year, "Song N of 19", and _Play again_ starting from a new **Starting song** (a new first year, or a new first song in the **Row**).
   - Docs criterion: the `grep` from D1 prints nothing.
-- [ ] Done
+- [x] Done
 
 ## Deviations
 

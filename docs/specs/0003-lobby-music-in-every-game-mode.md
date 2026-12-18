@@ -118,5 +118,5 @@ While players join, the big screen plays music only in **Timeline**, where the *
 - [x] "Song N of M" shows _M_ = playlist songs − 1 in both modes.
 - [x] A host device that stored `{ mode: 'higher-or-lower', byMode: { 'higher-or-lower': { mode: 'higher-or-lower', targetScore: 8, startingYear: 1995 } } }`, or the old shape `{ targetScore: 8, startingYear: 1995 }`, creates its room as Higher or Lower with target 8 and no `startingYear`.
 - [x] Choosing a 1-song playlist on the setup page shows _This playlist needs at least 2 songs. Pick another one._ No retry is sent, and the host can pick another playlist.
-- [ ] In demo mode, a Higher or Lower game and a Timeline game can each be played from the lobby to the game-over screen.
+- [x] In demo mode, a Higher or Lower game and a Timeline game can each be played from the lobby to the game-over screen.
 - [x] The home page, `docs/guides/how-to-play.md` and `ROADMAP.md` no longer mention a starting year the host chooses. They say the first year to beat is the **Starting song**'s year.
