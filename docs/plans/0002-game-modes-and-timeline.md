@@ -153,7 +153,7 @@ The core has two parts:
   - `toState()`: `game: this.#game.toState()`; `currentTrack` still copied field by field.
   - Tests: the spec's _Choosing a game mode_ criteria about room state, and the _Timeline_ criteria about turns: 4 songs give 3 turns, target 2, removing the active player, restart, no song twice, `currentTrack` never the **Starting song**. Every existing Higher or Lower test keeps passing.
 - **Verify:** `npx jest -c apps/server/jest.config.cts apps/server/src/game apps/server/src/rooms`
-- [ ] Done
+- [x] Done
 
 ### S4. Gateway
 
@@ -244,3 +244,4 @@ The core has two parts:
 - **W2:** the phone reveal also says who placed the song.
 - **W5:** `HostGameOver.tsx` needed no change; `host-screen.spec.tsx` held no Higher-or-Lower stage assertions to move.
 - **W5 + W4:** after merging, 4 settings tests in `HostPage.spec.tsx` failed against W4's new storage shape `{ mode, byMode }`; the spec asserted the raw storage shape; it now asserts through `rememberSettings` and `readRememberedSettings` (fixed in the spec only).
+- **S3:** "only `targetScore` changed" is decided by comparing the settings after `pickGameSettings` with `targetScore` ignored; `restart()` swaps in the new module only after the `NO_PLAYERS` check and `begin()` succeed.
