@@ -1,6 +1,6 @@
 # 0003. Lobby music in every game mode
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Date:** 2026-12-18
 
 ## Problem
