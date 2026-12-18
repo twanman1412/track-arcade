@@ -39,13 +39,15 @@ export function HomePage() {
                     <li>
                         <span>
                             <strong>Join on your phone.</strong> Scan the QR code or enter the room code, pick a
-                            nickname. No app or Spotify account needed.
+                            nickname. No app or Spotify account needed. While everyone joins, the big screen plays the
+                            starting song, face up.
                         </span>
                     </li>
                     <li>
                         <span>
                             <strong>Take turns guessing.</strong> A song plays. On your turn, guess whether it came out{' '}
-                            <strong>before</strong> or <strong>after</strong> the year on screen.
+                            <strong>before</strong> or <strong>after</strong> the year on screen. The first year to beat
+                            is the starting song&apos;s.
                         </span>
                     </li>
                     <li>
