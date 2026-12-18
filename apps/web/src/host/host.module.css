@@ -197,6 +197,12 @@
     font-family: var(--font-label);
 }
 
+.startingSong {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-sm);
+}
+
 .lobbyPlayers {
     display: grid;
     gap: var(--space-xl);

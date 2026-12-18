@@ -6,27 +6,26 @@ import {
     isGuessCorrect,
     RevealedTrack,
 } from '@track-arcade/contracts';
-import { GameError, GameMode, Playlist, Shuffle } from '../game-mode';
+import { GameError, GameMode, GameStart, Shuffle } from '../game-mode';
 
-/** The rules of Higher or Lower, holding the comparison year. */
+/** The rules of Higher or Lower, holding the comparison year. No setting decides it: it starts at the Starting song's year. */
 export class HigherOrLowerMode implements GameMode {
     readonly mode = 'higher-or-lower';
-    #comparisonYear: number;
+    /** Null before `lobby` or `begin`. */
+    #comparisonYear: number | null = null;
 
-    constructor(readonly settings: HigherOrLowerSettings) {
-        this.#comparisonYear = settings.startingYear;
+    constructor(readonly settings: HigherOrLowerSettings) {}
+
+    /** Shows the Starting song's year as the comparison year. Never throws: Room checks the playlist's minimum. */
+    lobby(start: GameStart): void {
+        this.#comparisonYear = start.startingSong.releaseYear;
     }
 
-    /** Shows the starting year. Any playlist is long enough. */
-    lobby(): void {
-        this.#comparisonYear = this.settings.startingYear;
-    }
+    /** Starts at the Starting song's year and plays the whole deck, shuffled. */
+    begin(start: GameStart, shuffle: Shuffle): RevealedTrack[] {
+        this.#comparisonYear = start.startingSong.releaseYear;
 
-    /** Starts at the starting year and plays the whole playlist, shuffled. */
-    begin(playlist: Playlist, shuffle: Shuffle): RevealedTrack[] {
-        this.#comparisonYear = this.settings.startingYear;
-
-        return shuffle(playlist.tracks);
+        return shuffle([...start.deck]);
     }
 
     /** Judges the side against the comparison year, which then moves to the song's year. */
@@ -38,12 +37,13 @@ export class HigherOrLowerMode implements GameMode {
             throw new GameError('INVALID_INPUT', 'Guess must be "before" or "after".');
         }
 
+        const previousYear = this.#requireComparisonYear();
         const result: HigherOrLowerResult = {
             mode: 'higher-or-lower',
             playerId,
             guess: { mode: guess.mode, side: guess.side },
-            correct: isGuessCorrect(guess.side, this.#comparisonYear, track.releaseYear),
-            previousYear: this.#comparisonYear,
+            correct: isGuessCorrect(guess.side, previousYear, track.releaseYear),
+            previousYear,
             track,
         };
         this.#comparisonYear = track.releaseYear;
@@ -53,6 +53,12 @@ export class HigherOrLowerMode implements GameMode {
 
     /** The comparison year, which is never the current song's year before `judge`. */
     toState(): GameState {
-        return { mode: this.mode, comparisonYear: this.#comparisonYear };
+        return { mode: this.mode, comparisonYear: this.#requireComparisonYear() };
+    }
+
+    #requireComparisonYear(): number {
+        if (this.#comparisonYear === null) throw new Error('Call lobby or begin first.');
+
+        return this.#comparisonYear;
     }
 }

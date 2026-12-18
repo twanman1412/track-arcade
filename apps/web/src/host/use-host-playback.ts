@@ -1,21 +1,20 @@
 import { RoomState } from '@track-arcade/contracts';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { modeEntry } from '../modes/registry';
 import { getAccessToken } from '../spotify/auth';
 import { BrowserPlayer, createBrowserPlayer } from '../spotify/player';
 
 export type PlaybackStatus = 'idle' | 'starting' | 'ready' | 'error';
 
-/** The song the big screen plays: the mode's lobby song in the lobby, then the current song. */
+/** The song the big screen plays: the Starting song in the lobby, then the current song. */
 function songUri(state: RoomState | null): string | null {
     if (!state) return null;
-    if (state.phase === 'lobby') return modeEntry(state.game.mode).lobbyTrack(state.game)?.uri ?? null;
+    if (state.phase === 'lobby') return state.startingSong.uri;
 
     return state.currentTrack?.uri ?? null;
 }
 
 /**
- * Plays the lobby song, then the current song, in this tab with the Spotify Web Playback SDK.
+ * Plays the Starting song in the lobby, then the current song, in this tab with the Spotify Web Playback SDK.
  * Browsers block audio until a click, so `activate` must run from a click handler.
  */
 export function useHostPlayback(state: RoomState | null) {
@@ -51,14 +50,6 @@ export function useHostPlayback(state: RoomState | null) {
         playedUri.current = uri;
         player.current?.play(uri).catch((err: Error) => setError(err.message));
     }, [status, uri, usesSpotify]);
-
-    // A lobby that loses its lobby song, such as Timeline switched to Higher or Lower, stops the music.
-    useEffect(() => {
-        if (state?.phase !== 'lobby' || uri || !playedUri.current) return;
-
-        playedUri.current = null;
-        player.current?.pause().catch((err: Error) => setError(err.message));
-    }, [state?.phase, uri]);
 
     useEffect(() => {
         if (state?.phase === 'ended' || state?.phase === 'lobby') {

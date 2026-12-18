@@ -16,7 +16,7 @@ export type ErrorCode =
     | 'SPOTIFY_AUTH'
     | 'INVALID_SETTINGS'
     | 'PLAYER_NOT_FOUND'
-    /** The playlist has too few songs for the chosen game mode (Timeline needs 2). */
+    /** The playlist has too few songs: fewer than `MINIMUM_PLAYLIST_TRACKS`, or fewer than the game mode needs. */
     | 'PLAYLIST_TOO_SHORT';
 
 export type Ack<T = void> = { ok: true; data: T } | { ok: false; error: ErrorCode; message: string };
@@ -38,7 +38,8 @@ export interface CreateRoomRequest {
     accessToken: string;
     /**
      * The room's game settings, in any mode. When missing, the room starts with `DEFAULT_GAME_SETTINGS`.
-     * Acks `PLAYLIST_TOO_SHORT` when the playlist is too short for the mode.
+     * Acks `PLAYLIST_TOO_SHORT`, and creates nothing, when the playlist has fewer than `MINIMUM_PLAYLIST_TRACKS`
+     * songs, whatever the mode.
      */
     settings?: GameSettings;
 }
@@ -50,7 +51,8 @@ export interface ClientToServerEvents {
     'host:restart': (ack: (res: Ack) => void) => void;
     /**
      * Replaces the game settings, the mode included. Allowed in the lobby and on game over.
-     * Checks `NOT_HOST`, `INVALID_SETTINGS`, `WRONG_PHASE`, then `PLAYLIST_TOO_SHORT`.
+     * Checks `NOT_HOST`, `INVALID_SETTINGS`, `WRONG_PHASE`, then `PLAYLIST_TOO_SHORT`, for a mode that needs
+     * more songs than `MINIMUM_PLAYLIST_TRACKS`. No mode does today.
      */
     'host:settings': (req: GameSettings, ack: (res: Ack) => void) => void;
     /** Remove a player from the host's room, in any phase. */

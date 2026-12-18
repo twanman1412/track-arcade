@@ -12,8 +12,6 @@ export interface BaseGameSettings {
 
 export interface HigherOrLowerSettings extends BaseGameSettings {
     readonly mode: 'higher-or-lower';
-    /** The comparison year shown for the first song. */
-    readonly startingYear: number;
 }
 
 export interface TimelineSettings extends BaseGameSettings {
@@ -30,7 +28,6 @@ export type SettingsOf<M extends GameModeId> = Extract<GameSettings, { mode: M }
 export const DEFAULT_GAME_SETTINGS: Readonly<HigherOrLowerSettings> = Object.freeze({
     mode: 'higher-or-lower',
     targetScore: 10,
-    startingYear: 2000,
 });
 
 /** The default settings of each game mode. Frozen. */
@@ -39,11 +36,13 @@ export const DEFAULT_SETTINGS_BY_MODE: { readonly [M in GameModeId]: Readonly<Se
     timeline: Object.freeze({ mode: 'timeline', targetScore: 10 }),
 });
 
-/** Limits of the game settings. The maximum starting year is the current calendar year, so it is not stored. */
+/** Limits of the game settings. */
 export const GAME_SETTINGS_LIMITS = {
     targetScore: { min: 1, max: 50 },
-    startingYear: { min: 1900 },
 } as const;
+
+/** The fewest songs a playlist needs in every game mode: the Starting song and one song to play. */
+export const MINIMUM_PLAYLIST_TRACKS = 2;
 
 export const NICKNAME_MAX_LENGTH = 20;
 
@@ -120,13 +119,12 @@ export interface PlaylistInfo {
 
 export interface HigherOrLowerState {
     mode: 'higher-or-lower';
-    /** The year the current song is guessed against. Equals `startingYear` in the lobby. */
+    /** The year the current song is guessed against. Equals `startingSong.releaseYear` in the lobby and on the first turn. */
     comparisonYear: number;
 }
 
 export interface TimelineState {
     mode: 'timeline';
-    startingSong: RevealedTrack;
     /** Face up, in release order. `[startingSong]` in the lobby; includes the song just placed at a reveal. */
     row: RevealedTrack[];
 }
@@ -143,6 +141,11 @@ export interface RoomState {
     hostConnected: boolean;
     /** The settings of the game in progress, or of the next game in the lobby and on the game-over screen. */
     settings: GameSettings;
+    /**
+     * Face up, with its release year. In the lobby, the next game's Starting song; while a game runs
+     * and on the game-over screen, the Starting song of the game in progress or just ended.
+     */
+    startingSong: RevealedTrack;
     /**
      * The game in progress, the game just ended on the game-over screen, or the next game in the lobby.
      * On the game-over screen, `game.mode` may differ from `settings.mode`.
@@ -199,20 +202,19 @@ export function isValidNickname(raw: unknown): raw is string {
 
 /**
  * True only when `mode` is a known mode, `targetScore` is an integer within its limits, and the
- * mode's own fields are valid: for Higher or Lower, a `startingYear` from its minimum to `now`'s
- * calendar year. Extra fields, including another mode's, are allowed and ignored.
+ * mode's own fields are valid (no mode has any today). Extra fields, such as a `startingYear` from
+ * older clients, are allowed and ignored.
  */
-export function isValidGameSettings(value: unknown, now: Date): value is GameSettings {
+export function isValidGameSettings(value: unknown): value is GameSettings {
     if (typeof value !== 'object' || value === null) return false;
 
-    const { mode, targetScore, startingYear } = value as Record<string, unknown>;
-    const { targetScore: target, startingYear: year } = GAME_SETTINGS_LIMITS;
+    const { mode, targetScore } = value as Record<string, unknown>;
+    const { targetScore: target } = GAME_SETTINGS_LIMITS;
 
     if (!isIntegerWithin(targetScore, target.min, target.max)) return false;
 
     switch (mode) {
         case 'higher-or-lower':
-            return isIntegerWithin(startingYear, year.min, now.getFullYear());
         case 'timeline':
             return true;
         default:
@@ -224,7 +226,6 @@ export function isValidGameSettings(value: unknown, now: Date): value is GameSet
 export function pickGameSettings(settings: GameSettings): GameSettings {
     switch (settings.mode) {
         case 'higher-or-lower':
-            return { mode: settings.mode, targetScore: settings.targetScore, startingYear: settings.startingYear };
         case 'timeline':
             return { mode: settings.mode, targetScore: settings.targetScore };
     }

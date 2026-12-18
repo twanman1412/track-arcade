@@ -239,7 +239,7 @@ function stringField(body: unknown, key: string): string {
 }
 
 function settingsOf(value: unknown): GameSettings {
-    if (!isValidGameSettings(value, new Date())) {
+    if (!isValidGameSettings(value)) {
         throw new GameError('INVALID_SETTINGS', 'Unknown game mode, or a setting is missing or out of range.');
     }
     return value;

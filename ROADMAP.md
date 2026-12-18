@@ -25,13 +25,13 @@ Migrate the project into an Nx monorepo featuring an authoritative NestJS server
 - [x] **Guides & Tutorials:** Documentation for setting up and self-hosting the server (including Spotify Development Mode limitations), connecting clients, and an in-app gameplay guide.
 
 ### Fixed Game Rules (v1):
-- The comparison year starts at 2000; the first player to 10 points wins, or the highest score when the playlist runs out.
+- The comparison year starts at 2000 (it now starts at the starting song's year, see [spec 0003](docs/specs/0003-lobby-music-in-every-game-mode.md)); the first player to 10 points wins, or the highest score when the playlist runs out.
 
 ---
 
 ## v1.1 (Game Settings & Game Modes)
 
-- [x] **Configurable Game Settings:** Host chooses the target score and the starting year, and can remove a player from the room.
+- [x] **Configurable Game Settings:** Host chooses the target score, and can remove a player from the room.
 - [x] **Game Modes:** Host chooses the game mode for each game, with settings per mode ([spec 0002](docs/specs/0002-game-modes-and-timeline.md)).
 - [x] **Timeline:** A second game mode in which players take turns placing each song in a shared row of songs in release order.
 

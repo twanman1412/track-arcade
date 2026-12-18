@@ -1,12 +1,5 @@
 /* Timeline: the Row on the big screen and on the phone. */
 
-.lobby {
-    display: grid;
-    justify-items: center;
-    gap: var(--space-sm);
-    width: 100%;
-}
-
 /* Big screen: compact tiles that wrap onto lines. */
 
 .row {

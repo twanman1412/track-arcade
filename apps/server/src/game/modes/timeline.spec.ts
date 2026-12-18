@@ -1,6 +1,6 @@
 import { Guess, RevealedTrack, TimelineResult, TimelineState } from '@track-arcade/contracts';
 import { GameMode, Shuffle } from '../game-mode';
-import { inOrder, playlistOf, trackOf } from '../testing';
+import { inOrder, playlistOf, startOf, trackOf } from '../testing';
 import { TimelineMode } from './timeline';
 
 /** A shuffle that reverses the order. */
@@ -24,7 +24,7 @@ function place(gap: number): Guess {
 /** A started game whose Row holds the given years, in release order, built by correct placements. */
 function gameWithRow(years: number[]): GameMode {
     const mode = new TimelineMode();
-    mode.begin(playlistOf([years[0], 2050]), inOrder);
+    mode.begin(startOf(playlistOf([years[0], 2050])), inOrder);
 
     years.slice(1).forEach((year, i) => mode.judge('p1', place(i + 1), trackOf(year)));
 
@@ -44,99 +44,83 @@ describe('TimelineMode', () => {
     });
 
     describe('lobby', () => {
-        it.each([[[]], [[1985]]])('rejects a playlist of %j as too short', (years) => {
-            const mode = new TimelineMode();
-
-            expect(() => mode.lobby(playlistOf(years), inOrder)).toThrow(
-                expect.objectContaining({ code: 'PLAYLIST_TOO_SHORT' }),
-            );
-        });
-
-        it('draws the first shuffled song as the starting song, alone in the row', () => {
+        it('puts the starting song alone in the row', () => {
             const mode = new TimelineMode();
             const playlist = playlistOf([1985, 1991, 1979]);
 
-            mode.lobby(playlist, reversed);
+            mode.lobby(startOf(playlist, 2));
 
-            const state = stateOf(mode);
-            expect(state.mode).toBe('timeline');
-            expect(state.startingSong).toEqual(playlist.tracks[2]);
-            expect(state.row).toEqual([playlist.tracks[2]]);
+            expect(stateOf(mode)).toEqual({ mode: 'timeline', row: [playlist.tracks[2]] });
         });
 
-        it('accepts a playlist of exactly 2 songs', () => {
+        it('accepts a deck of 1 song', () => {
             const mode = new TimelineMode();
             const playlist = playlistOf([1985, 1991]);
 
-            mode.lobby(playlist, inOrder);
+            mode.lobby(startOf(playlist));
 
-            expect(stateOf(mode).startingSong).toEqual(playlist.tracks[0]);
+            expect(stateOf(mode).row).toEqual([playlist.tracks[0]]);
         });
 
-        it('keeps the starting song when called again', () => {
+        it('takes the starting song of the latest start when called again', () => {
             const mode = new TimelineMode();
             const playlist = playlistOf([1985, 1991, 1979]);
-            mode.lobby(playlist, inOrder);
+            mode.lobby(startOf(playlist, 0));
 
-            mode.lobby(playlist, reversed);
+            mode.lobby(startOf(playlist, 1));
 
-            expect(stateOf(mode).startingSong).toEqual(playlist.tracks[0]);
-            expect(stateOf(mode).row).toEqual([playlist.tracks[0]]);
+            expect(stateOf(mode).row).toEqual([playlist.tracks[1]]);
         });
     });
 
     describe('begin', () => {
-        it.each([[[]], [[1985]]])('rejects a playlist of %j as too short', (years) => {
-            const mode = new TimelineMode();
-
-            expect(() => mode.begin(playlistOf(years), inOrder)).toThrow(
-                expect.objectContaining({ code: 'PLAYLIST_TOO_SHORT' }),
-            );
-        });
-
-        it('keeps the starting song drawn in the lobby and leaves it out of the deck', () => {
-            const mode = new TimelineMode();
-            const playlist = playlistOf([1985, 1991, 1979]);
-            mode.lobby(playlist, inOrder);
-
-            const deck = mode.begin(playlist, reversed);
-
-            expect(stateOf(mode).startingSong).toEqual(playlist.tracks[0]);
-            expect(stateOf(mode).row).toEqual([playlist.tracks[0]]);
-            expect(deck).toEqual([playlist.tracks[2], playlist.tracks[1]]);
-        });
-
-        it('draws a starting song when the lobby never ran, and leaves it out of the deck', () => {
+        it('puts the starting song alone in the row', () => {
             const mode = new TimelineMode();
             const playlist = playlistOf([1985, 1991, 1979]);
 
-            const deck = mode.begin(playlist, reversed);
+            mode.begin(startOf(playlist, 1), inOrder);
 
-            expect(stateOf(mode).startingSong).toEqual(playlist.tracks[2]);
-            expect(stateOf(mode).row).toEqual([playlist.tracks[2]]);
-            expect(deck).toHaveLength(2);
-            expect(deck).not.toContainEqual(playlist.tracks[2]);
+            expect(stateOf(mode)).toEqual({ mode: 'timeline', row: [playlist.tracks[1]] });
         });
 
-        it('keeps a duplicate of the starting song in the deck', () => {
+        it('returns the deck in shuffled order', () => {
             const mode = new TimelineMode();
-            const song = trackOf(1985);
-            const playlist = { name: 'Doubles', imageUrl: null, tracks: [song, { ...song }, trackOf(1991)] };
+            const playlist = playlistOf([1985, 1991, 1979, 2003]);
 
-            const deck = mode.begin(playlist, inOrder);
+            const songs = mode.begin(startOf(playlist, 1), reversed);
 
-            expect(deck).toEqual([song, trackOf(1991)]);
+            expect(songs).toEqual([playlist.tracks[3], playlist.tracks[2], playlist.tracks[0]]);
         });
 
-        it('resets the row to just the starting song', () => {
+        it('returns the 1 song of a 2-song playlist', () => {
+            const mode = new TimelineMode();
+            const playlist = playlistOf([1985, 1991]);
+
+            const songs = mode.begin(startOf(playlist), inOrder);
+
+            expect(songs).toEqual([playlist.tracks[1]]);
+        });
+
+        it('leaves the deck of the start unchanged', () => {
             const mode = new TimelineMode();
             const playlist = playlistOf([1985, 1991, 1979]);
-            mode.begin(playlist, inOrder);
+            const start = startOf(playlist);
+            const inPlaceReverse: Shuffle = (items) => items.reverse();
+
+            mode.begin(start, inPlaceReverse);
+
+            expect(start.deck).toEqual([playlist.tracks[1], playlist.tracks[2]]);
+        });
+
+        it('resets the row to the new starting song', () => {
+            const mode = new TimelineMode();
+            const playlist = playlistOf([1985, 1991, 1979]);
+            mode.begin(startOf(playlist, 0), inOrder);
             mode.judge('p1', place(1), playlist.tracks[1]);
 
-            mode.begin(playlist, inOrder);
+            mode.begin(startOf(playlist, 2), inOrder);
 
-            expect(stateOf(mode).row).toEqual([playlist.tracks[0]]);
+            expect(stateOf(mode).row).toEqual([playlist.tracks[2]]);
         });
     });
 
@@ -224,22 +208,28 @@ describe('TimelineMode', () => {
     });
 
     describe('toState', () => {
+        it('throws before lobby or begin', () => {
+            const mode = new TimelineMode();
+
+            expect(() => mode.toState()).toThrow();
+        });
+
         it('returns copies that do not change the game', () => {
             const mode = gameWithRow([1985]);
             const state = stateOf(mode);
 
             state.row.push(trackOf(1991));
-            state.startingSong.releaseYear = 1900;
+            state.row[0].releaseYear = 1900;
 
             expect(yearsOf(stateOf(mode).row)).toEqual([1985]);
-            expect(stateOf(mode).startingSong.releaseYear).toBe(1985);
+            expect(stateOf(mode).row[0].releaseYear).toBe(1985);
         });
 
         it('does not contain the deck songs before they are judged', () => {
             const mode = new TimelineMode();
             const playlist = playlistOf([1985, 1991, 1979]);
 
-            const deck = mode.begin(playlist, inOrder);
+            const deck = mode.begin(startOf(playlist), inOrder);
 
             expect(stateOf(mode).row).not.toContainEqual(deck[0]);
         });

@@ -23,7 +23,7 @@ export function HostStage({ state, onNext, onSelectPlayer }: HostStageProps) {
         <div className={styles.stage}>
             <section className={styles.stageMain}>
                 <p className={ui.label}>
-                    Song {state.turnNumber} of {entry.turnCount(state.playlist)}
+                    Song {state.turnNumber} of {state.playlist.trackCount - 1}
                 </p>
 
                 <StageView state={state} nameOf={nameOf} />

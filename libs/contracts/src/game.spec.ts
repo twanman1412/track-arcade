@@ -2,11 +2,13 @@ import {
     DEFAULT_GAME_SETTINGS,
     DEFAULT_SETTINGS_BY_MODE,
     GAME_MODES,
+    GAME_SETTINGS_LIMITS,
     GameSettings,
     isGuessCorrect,
     isTimelinePlacementCorrect,
     isValidGameSettings,
     isValidNickname,
+    MINIMUM_PLAYLIST_TRACKS,
     normalizeNickname,
     pickGameSettings,
 } from './game';
@@ -82,8 +84,8 @@ describe('GAME_MODES', () => {
 });
 
 describe('DEFAULT_GAME_SETTINGS', () => {
-    it('is Higher or Lower to 10 points from 2000', () => {
-        expect(DEFAULT_GAME_SETTINGS).toEqual({ mode: 'higher-or-lower', targetScore: 10, startingYear: 2000 });
+    it('is Higher or Lower to 10 points', () => {
+        expect(DEFAULT_GAME_SETTINGS).toEqual({ mode: 'higher-or-lower', targetScore: 10 });
     });
 
     it('cannot be changed by a room that uses it', () => {
@@ -99,14 +101,14 @@ describe('DEFAULT_GAME_SETTINGS', () => {
 describe('DEFAULT_SETTINGS_BY_MODE', () => {
     it('holds the defaults of each mode', () => {
         expect(DEFAULT_SETTINGS_BY_MODE).toEqual({
-            'higher-or-lower': { mode: 'higher-or-lower', targetScore: 10, startingYear: 2000 },
+            'higher-or-lower': { mode: 'higher-or-lower', targetScore: 10 },
             timeline: { mode: 'timeline', targetScore: 10 },
         });
     });
 
     it('has valid settings for every mode', () => {
         for (const mode of GAME_MODES) {
-            expect(isValidGameSettings(DEFAULT_SETTINGS_BY_MODE[mode], new Date('2026-06-01'))).toBe(true);
+            expect(isValidGameSettings(DEFAULT_SETTINGS_BY_MODE[mode])).toBe(true);
         }
     });
 
@@ -123,12 +125,22 @@ describe('DEFAULT_SETTINGS_BY_MODE', () => {
     });
 });
 
+describe('GAME_SETTINGS_LIMITS', () => {
+    it('limits the target score only', () => {
+        expect(GAME_SETTINGS_LIMITS).toEqual({ targetScore: { min: 1, max: 50 } });
+    });
+});
+
+describe('MINIMUM_PLAYLIST_TRACKS', () => {
+    it('is the Starting song and one song to play', () => {
+        expect(MINIMUM_PLAYLIST_TRACKS).toBe(2);
+    });
+});
+
 describe('isValidGameSettings', () => {
-    const now = new Date('2026-06-01');
     const higherOrLower = (fields: Record<string, unknown>): Record<string, unknown> => ({
         mode: 'higher-or-lower',
         targetScore: 10,
-        startingYear: 2000,
         ...fields,
     });
     const timeline = (fields: Record<string, unknown>): Record<string, unknown> => ({
@@ -138,68 +150,57 @@ describe('isValidGameSettings', () => {
     });
 
     it('accepts the default settings', () => {
-        expect(isValidGameSettings(DEFAULT_GAME_SETTINGS, now)).toBe(true);
+        expect(isValidGameSettings(DEFAULT_GAME_SETTINGS)).toBe(true);
+    });
+
+    it('accepts Higher or Lower settings with only a target score', () => {
+        expect(isValidGameSettings({ mode: 'higher-or-lower', targetScore: 10 })).toBe(true);
     });
 
     it('accepts Timeline settings', () => {
-        expect(isValidGameSettings({ mode: 'timeline', targetScore: 10 }, now)).toBe(true);
+        expect(isValidGameSettings({ mode: 'timeline', targetScore: 10 })).toBe(true);
     });
 
-    it('accepts Timeline settings with an extra starting year', () => {
-        expect(isValidGameSettings({ mode: 'timeline', targetScore: 10, startingYear: 2000 }, now)).toBe(true);
+    it.each([1800, 2000, 1999.5, '2000'])('ignores a starting year of %p in both modes', (startingYear) => {
+        expect(isValidGameSettings(higherOrLower({ startingYear }))).toBe(true);
+        expect(isValidGameSettings(timeline({ startingYear }))).toBe(true);
     });
 
     it('rejects settings without a mode', () => {
-        expect(isValidGameSettings({ targetScore: 10, startingYear: 2000 }, now)).toBe(false);
+        expect(isValidGameSettings({ targetScore: 10 })).toBe(false);
     });
 
     it.each(['bingo', 42, null])('rejects an unknown mode %p', (mode) => {
-        expect(isValidGameSettings(higherOrLower({ mode }), now)).toBe(false);
-    });
-
-    it('rejects Higher or Lower settings without a starting year', () => {
-        expect(isValidGameSettings({ mode: 'higher-or-lower', targetScore: 10 }, now)).toBe(false);
+        expect(isValidGameSettings(higherOrLower({ mode }))).toBe(false);
     });
 
     it.each([1, 50])('accepts a target score of %i in both modes', (targetScore) => {
-        expect(isValidGameSettings(higherOrLower({ targetScore }), now)).toBe(true);
-        expect(isValidGameSettings(timeline({ targetScore }), now)).toBe(true);
+        expect(isValidGameSettings(higherOrLower({ targetScore }))).toBe(true);
+        expect(isValidGameSettings(timeline({ targetScore }))).toBe(true);
     });
 
     it.each([0, 51, -1, 10.5, '10', undefined])('rejects a target score of %p in both modes', (targetScore) => {
-        expect(isValidGameSettings(higherOrLower({ targetScore }), now)).toBe(false);
-        expect(isValidGameSettings(timeline({ targetScore }), now)).toBe(false);
-    });
-
-    it.each([1900, 2026])('accepts a starting year of %i', (startingYear) => {
-        expect(isValidGameSettings(higherOrLower({ startingYear }), now)).toBe(true);
-    });
-
-    it.each([1899, 2027, 1999.5, '2000'])('rejects a starting year of %p', (startingYear) => {
-        expect(isValidGameSettings(higherOrLower({ startingYear }), now)).toBe(false);
-    });
-
-    it('ignores an invalid field that belongs to another mode', () => {
-        expect(isValidGameSettings(timeline({ startingYear: 1 }), now)).toBe(true);
+        expect(isValidGameSettings(higherOrLower({ targetScore }))).toBe(false);
+        expect(isValidGameSettings(timeline({ targetScore }))).toBe(false);
     });
 
     it.each([null, 'settings', [10, 2000]])('rejects %p', (value) => {
-        expect(isValidGameSettings(value, now)).toBe(false);
+        expect(isValidGameSettings(value)).toBe(false);
     });
 
     it('accepts an object with an extra field', () => {
-        expect(isValidGameSettings(higherOrLower({ extra: true }), now)).toBe(true);
+        expect(isValidGameSettings(higherOrLower({ extra: true }))).toBe(true);
     });
 });
 
 describe('pickGameSettings', () => {
-    it('keeps the base fields and the starting year of Higher or Lower', () => {
+    it('keeps only the mode and target score of Higher or Lower settings', () => {
         const settings = { mode: 'higher-or-lower', targetScore: 5, startingYear: 1990, extra: true } as GameSettings;
 
-        expect(pickGameSettings(settings)).toEqual({ mode: 'higher-or-lower', targetScore: 5, startingYear: 1990 });
+        expect(pickGameSettings(settings)).toEqual({ mode: 'higher-or-lower', targetScore: 5 });
     });
 
-    it('drops another mode’s fields and extra fields from Timeline settings', () => {
+    it('keeps only the mode and target score of Timeline settings', () => {
         const settings = { mode: 'timeline', targetScore: 5, startingYear: 1990, extra: true } as GameSettings;
 
         expect(pickGameSettings(settings)).toEqual({ mode: 'timeline', targetScore: 5 });

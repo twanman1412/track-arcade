@@ -1,3 +1,4 @@
+import { GameSettings } from '@track-arcade/contracts';
 import { playlistOf } from '../game/testing';
 import { RECONNECT_GRACE_MS, ROOM_IDLE_TIMEOUT_MS, RoomsService } from './rooms.service';
 
@@ -191,10 +192,9 @@ describe('RoomsService', () => {
         const room = service.createRoom(playlist, 'host', {
             mode: 'higher-or-lower',
             targetScore: 5,
-            startingYear: 1995,
         });
 
-        expect(room.settings).toEqual({ mode: 'higher-or-lower', targetScore: 5, startingYear: 1995 });
+        expect(room.settings).toStrictEqual({ mode: 'higher-or-lower', targetScore: 5 });
     });
 
     it('creates a Timeline room', () => {
@@ -206,8 +206,12 @@ describe('RoomsService', () => {
         });
     });
 
-    it('refuses a Timeline room with a 1-song playlist and registers nothing', () => {
-        expect(() => service.createRoom(playlistOf([1990]), 'host', { mode: 'timeline', targetScore: 10 })).toThrow(
+    it.each([
+        ['Higher or Lower', { mode: 'higher-or-lower', targetScore: 10 } as GameSettings],
+        ['Timeline', { mode: 'timeline', targetScore: 10 } as GameSettings],
+        ['the default settings', undefined],
+    ])('refuses a room with a 1-song playlist for %s and registers nothing', (_name, settings) => {
+        expect(() => service.createRoom(playlistOf([1990]), 'host', settings)).toThrow(
             expect.objectContaining({ code: 'PLAYLIST_TOO_SHORT' }),
         );
 
@@ -215,8 +219,8 @@ describe('RoomsService', () => {
         expect(() => service.requireHost('host')).toThrow(expect.objectContaining({ code: 'NOT_HOST' }));
     });
 
-    it('creates a Higher or Lower room with a 1-song playlist', () => {
-        const room = service.createRoom(playlistOf([1990]), 'host');
+    it('creates a room with a 2-song playlist', () => {
+        const room = service.createRoom(playlistOf([1990, 2010]), 'host');
 
         expect(service.getRoom(room.code)).toBe(room);
     });

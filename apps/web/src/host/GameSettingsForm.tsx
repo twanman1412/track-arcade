@@ -61,13 +61,13 @@ function isWholeWithin(text: string, min: number, max: number): boolean {
 }
 
 /** The settings the draft forms, or null when they are not valid. */
-function settingsOf(draft: Draft, now: Date): GameSettings | null {
+function settingsOf(draft: Draft): GameSettings | null {
     const candidate: Record<string, unknown> = { mode: draft.mode, targetScore: numberOf(draft.targetScore) };
     for (const [key, text] of Object.entries(draft.fields)) {
         candidate[key] = numberOf(text);
     }
 
-    return isValidGameSettings(candidate, now) ? pickGameSettings(candidate) : null;
+    return isValidGameSettings(candidate) ? pickGameSettings(candidate) : null;
 }
 
 /**
@@ -101,7 +101,7 @@ export function GameSettingsForm({ settings, trackCount, disabled, onChange }: G
     function update(next: Draft): void {
         setDraft(next);
 
-        const candidate = settingsOf(next, new Date());
+        const candidate = settingsOf(next);
         if (candidate) {
             setSent((pending) => [...pending, candidate]);
             onChange(candidate);
