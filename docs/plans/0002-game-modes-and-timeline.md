@@ -126,7 +126,7 @@ The core has two parts:
 - **Owns:** `apps/server/src/game/modes/higher-or-lower.ts`, `apps/server/src/game/modes/higher-or-lower.spec.ts`
 - **Brief:** `class HigherOrLowerMode implements GameMode`, built from `HigherOrLowerSettings`, holding the **Comparison year**. `lobby()` and `begin()` set it to `startingYear`; `begin()` returns `shuffle(playlist.tracks)`. `judge()` throws `GameError('INVALID_INPUT')` for a guess whose `mode` is not `'higher-or-lower'` or whose `side` is not `'before'`/`'after'` (the gateway no longer checks the side), scores with `isGuessCorrect`, returns a `HigherOrLowerResult` with `previousYear`, then moves the **Comparison year** to the song's year. `toState()` returns `{ mode, comparisonYear }`. The behaviour must match today's `Room` exactly. Test through the `GameMode` interface with `testing.ts`.
 - **Verify:** `npx jest -c apps/server/jest.config.cts apps/server/src/game/modes/higher-or-lower.spec.ts`
-- [ ] Done
+- [x] Done
 
 ### S2. Timeline rules module
 
@@ -139,7 +139,7 @@ The core has two parts:
   - `toState()`: `{ mode, startingSong, row }` as copies (every song in them is face up).
   - Cover every _Timeline_ criterion about placement and the **Row** from the spec at this level: `[1985]` + 1991 gaps 0 and 1; `[1979, 1985, 1991]` + 1985 gaps 0 to 3; `[1985]` + 1985; the invalid gaps; the deck never containing the **Starting song**.
 - **Verify:** `npx jest -c apps/server/jest.config.cts apps/server/src/game/modes/timeline.spec.ts`
-- [ ] Done
+- [x] Done
 
 ### S3. Room on rules modules
 
@@ -169,7 +169,7 @@ The core has two parts:
 - **Owns:** `apps/web/src/modes/higher-or-lower/HigherOrLowerStage.tsx`, `HigherOrLowerPhone.tsx`, their `*.spec.tsx`, and `higher-or-lower.module.css` if needed
 - **Brief:** Move today's Higher or Lower look into the entry's components, unchanged for the user. `HigherOrLowerStage` is what `HostStage` shows between the song counter and the result banner: the turn title (_Sam, your turn_ / _Sam guessed before_), the comparison block with `previousYear` at the reveal and `game.comparisonYear` otherwise, and the `SongCard` (import `host/SongCard.tsx` as is). `HigherOrLowerPhone` is the phone body while guessing and at the reveal: _Sam is guessing_ with _Before or after 2000?_, _Your turn!_ with the year and the _Before_/_After_ buttons (calling `onGuess({ mode: 'higher-or-lower', side })`, disabled while `busy`, the pressed one marked), and the reveal text. Take the markup from `HostStage.tsx` and `Controller.tsx` as they are at the core commit. You may import classes from `host/host.module.css` and `player/player.module.css` but must not edit those files; W5 and W6 keep those classes. Move the matching assertions from `host-screen.spec.tsx` and `Controller.spec.tsx` into your specs.
 - **Verify:** `npx jest -c apps/web/jest.config.cts apps/web/src/modes/higher-or-lower`
-- [ ] Done
+- [x] Done
 
 ### W2. Timeline views
 
@@ -181,7 +181,7 @@ The core has two parts:
   - `TimelinePhone`: for the active player, the **Row** as a vertical list (`year · title · artist` per line) with a **Gap** before, between and after the songs; tapping one selects it, and _Place_ stays disabled until a **Gap** is selected and while `busy`, then calls `onGuess({ mode: 'timeline', gap })`. Each **Gap** is a button with an accessible name such as _Place before 1985_ / _Place after 1991_ / _Place between 1985 and 1991_. Clear the selection on a new turn. For the others: _Sam is placing the song_. At the reveal: _Correct_ or _Wrong_ with the song's title and year.
   - Tests: the spec's phone and reveal criteria for Timeline, with `roomStateFixture` and `timelineGame`.
 - **Verify:** `npx jest -c apps/web/jest.config.cts apps/web/src/modes/timeline`
-- [ ] Done
+- [x] Done
 
 ### W3. Settings form and mode picker
 
@@ -189,7 +189,7 @@ The core has two parts:
 - **Owns:** `apps/web/src/host/GameSettingsForm.tsx`, `GameSettingsForm.module.css`, `GameSettingsForm.spec.tsx`
 - **Brief:** Add a mode picker above the fields: one radio option per `GAME_MODES` entry with its `name` and `description` from the registry. A mode whose `minimumTracks` exceeds `trackCount` is disabled, with the hint _Needs at least 2 songs_. Under it, _Target score_, then the chosen mode's `fields`, generated from `SettingsField`. Switching mode builds the new settings from `rememberedSettingsFor(mode) ?? DEFAULT_SETTINGS_BY_MODE[mode]`, with the `targetScore` currently typed carried over, and reports them at once when they are valid. Keep today's draft-and-echo behaviour, comparing whole settings with `mode`. The form still sends no requests and writes no storage.
 - **Verify:** `npx jest -c apps/web/jest.config.cts apps/web/src/host/GameSettingsForm`
-- [ ] Done
+- [x] Done
 
 ### W4. Remembered settings
 
@@ -197,7 +197,7 @@ The core has two parts:
 - **Owns:** `apps/web/src/host/remembered-settings.ts`, `apps/web/src/host/remembered-settings.spec.ts`
 - **Brief:** Store `localStorage['track-arcade:settings']` as `{ mode, byMode }`. `rememberSettings(s)` sets `mode` and `byMode[s.mode] = pickGameSettings(s)`, keeping the other modes. `rememberedSettingsFor(mode)` returns `byMode[mode]` when it passes `isValidGameSettings` and its `mode` matches, otherwise null. `readRememberedSettings()` returns `rememberedSettingsFor(stored.mode)`. A stored value in the old shape `{ targetScore, startingYear }` reads as `{ mode: 'higher-or-lower', … }` and is valid when that is. Never throws. Cover the two storage criteria of the spec.
 - **Verify:** `npx jest -c apps/web/jest.config.cts apps/web/src/host/remembered-settings`
-- [ ] Done
+- [x] Done
 
 ### W5. Host screens
 
@@ -211,7 +211,7 @@ The core has two parts:
   - Keep every class in `host.module.css` that W1 imports.
   - Move the Higher-or-Lower-specific assertions out of `host-screen.spec.tsx` (W1 owns them now). Test the shell: counter, lobby view and lobby music, the paused bar in the lobby, the create fallback.
 - **Verify:** `npx jest -c apps/web/jest.config.cts apps/web/src/host/HostPage apps/web/src/host/host-screen`
-- [ ] Done
+- [x] Done
 
 ### W6. Phone controller
 
@@ -219,7 +219,7 @@ The core has two parts:
 - **Owns:** `apps/web/src/player/Controller.tsx`, `Controller.spec.tsx`, `PlayerPage.tsx`, `PlayerPage.spec.tsx`, `player.module.css`
 - **Brief:** In the lobby, the line is `modeEntry(state.settings.mode).lobbyLine(state.settings)`. While guessing and at the reveal, the body is `modeEntry(state.game.mode).PhoneView` with `busy` and an `onGuess` that wraps the request like today's `act()` (error shown in the dock, `busy` cleared on failure and on a new turn or phase). The header, game-over message, _Next song_, _Leave game_ and errors stay in `Controller`. `PlayerPage` sends `player:guess` with `{ guess }` as the union. Keep every class in `player.module.css` that W1 imports. Move the before/after assertions out of `Controller.spec.tsx`; test the lobby line for both modes and that it follows a settings change.
 - **Verify:** `npx jest -c apps/web/jest.config.cts apps/web/src/player`
-- [ ] Done
+- [x] Done
 
 ## Integration
 
@@ -238,3 +238,9 @@ The core has two parts:
 - **Core:** the `room.ts` shim also rejects an invalid `side` with `INVALID_INPUT`; S1 and S3 replace it.
 - **Core:** `HomePage` still reads `DEFAULT_GAME_SETTINGS.targetScore` for its "10 points" text.
 - **Core:** `DEFAULT_GAME_SETTINGS` is typed `Readonly<HigherOrLowerSettings>` as the plan and the spec's Decisions say, not `GameSettings` as the spec's Contract lists it.
+- **S1:** `judge()` declares the narrower return type `HigherOrLowerResult`.
+- **S2:** the **Starting song** is drawn by shuffling the playlist's indexes (so `begin()` removes it by index); `toState()` throws before any draw; the result's `guess` is rebuilt as `{ mode, gap }`, dropping extra fields.
+- **W1, W2, W6:** the active player's controls (Before/After, Place) render inside the `PhoneView` body, not in the controller's footer dock; integration checks the layout.
+- **W2:** the phone reveal also says who placed the song.
+- **W5:** `HostGameOver.tsx` needed no change; `host-screen.spec.tsx` held no Higher-or-Lower stage assertions to move.
+- **W5 + W4:** after merging, 4 settings tests in `HostPage.spec.tsx` failed against W4's new storage shape `{ mode, byMode }`; sent to an agent to fix.
