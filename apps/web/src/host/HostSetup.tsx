@@ -7,6 +7,7 @@ import { Button } from '../ui/Button';
 import { PoweredBySpotify } from '../ui/common';
 import ui from '../ui/ui.module.css';
 import styles from './host.module.css';
+import { readRememberedSettings, rememberSettings } from './remembered-settings';
 
 interface HostSetupProps {
     config: ClientConfig;
@@ -24,7 +25,11 @@ export function HostSetup({ config, onCreated }: HostSetupProps) {
         setError(null);
         try {
             const accessToken = playlistId === DEMO_PLAYLIST_ID ? 'demo' : await getAccessToken();
-            onCreated(await request('host:create', { playlistId, accessToken }));
+            const settings = readRememberedSettings() ?? undefined;
+            const session = await request('host:create', { playlistId, accessToken, settings });
+
+            if (settings) rememberSettings(settings);
+            onCreated(session);
         } catch (err) {
             if (err instanceof RequestError && err.code === 'SPOTIFY_AUTH') {
                 logout();

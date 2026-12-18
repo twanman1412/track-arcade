@@ -90,4 +90,105 @@ describe('RoomsService', () => {
         expect(first.playerCount).toBe(0);
         expect(second.playerCount).toBe(1);
     });
+
+    describe('removePlayerByHost', () => {
+        it('removes the player and returns the room and the sockets seated as that player', () => {
+            const room = service.createRoom(playlist, 'host');
+            const { player } = service.joinPlayer(room.code, 'Alice', 'phone');
+
+            const result = service.removePlayerByHost('host', player.id);
+
+            expect(result).toEqual({ room, socketIds: ['phone'] });
+            expect(room.getPlayer(player.id)).toBeUndefined();
+        });
+
+        it("ends the removed player's sessions", () => {
+            const room = service.createRoom(playlist, 'host');
+            const { player } = service.joinPlayer(room.code, 'Alice', 'phone');
+
+            service.removePlayerByHost('host', player.id);
+
+            expect(service.sessionOf('phone')).toBeUndefined();
+            expect(() => service.requirePlayer('phone')).toThrow(expect.objectContaining({ code: 'NOT_A_PLAYER' }));
+        });
+
+        it("makes the removed player's token invalid for resuming", () => {
+            const room = service.createRoom(playlist, 'host');
+            const { player } = service.joinPlayer(room.code, 'Alice', 'phone');
+
+            service.removePlayerByHost('host', player.id);
+
+            expect(() => service.resumePlayer(room.code, player.token, 'phone')).toThrow(
+                expect.objectContaining({ code: 'INVALID_SESSION' }),
+            );
+        });
+
+        it('lets the removed player join again with the same nickname as a new player', () => {
+            const room = service.createRoom(playlist, 'host');
+            const { player } = service.joinPlayer(room.code, 'Alice', 'phone');
+            service.removePlayerByHost('host', player.id);
+
+            const { player: rejoined } = service.joinPlayer(room.code, 'Alice', 'phone');
+
+            expect(rejoined.id).not.toBe(player.id);
+            expect(rejoined.nickname).toBe('Alice');
+            expect(rejoined.score).toBe(0);
+        });
+
+        it('clears the grace timer of a disconnected player', () => {
+            const room = service.createRoom(playlist, 'host');
+            const { player } = service.joinPlayer(room.code, 'Alice', 'phone');
+            service.disconnect('phone');
+
+            const result = service.removePlayerByHost('host', player.id);
+            jest.advanceTimersByTime(RECONNECT_GRACE_MS);
+
+            expect(result.socketIds).toEqual([]);
+            expect(listener.changed).not.toHaveBeenCalled();
+        });
+
+        it('refuses a player socket with NOT_HOST', () => {
+            const room = service.createRoom(playlist, 'host');
+            const { player } = service.joinPlayer(room.code, 'Alice', 'phone');
+            service.joinPlayer(room.code, 'Bob', 'phone-2');
+
+            expect(() => service.removePlayerByHost('phone-2', player.id)).toThrow(
+                expect.objectContaining({ code: 'NOT_HOST' }),
+            );
+            expect(room.getPlayer(player.id)).toBeDefined();
+        });
+
+        it('refuses an unknown player id with PLAYER_NOT_FOUND and leaves the room unchanged', () => {
+            const room = service.createRoom(playlist, 'host');
+            service.joinPlayer(room.code, 'Alice', 'phone');
+            const before = room.toState();
+
+            expect(() => service.removePlayerByHost('host', 'nobody')).toThrow(
+                expect.objectContaining({ code: 'PLAYER_NOT_FOUND', message: 'That player is no longer in the room.' }),
+            );
+            expect(room.toState()).toEqual(before);
+        });
+
+        it('refuses a player of another room with PLAYER_NOT_FOUND and leaves both rooms unchanged', () => {
+            const first = service.createRoom(playlist, 'host-1');
+            const second = service.createRoom(playlist, 'host-2');
+            service.joinPlayer(first.code, 'Alice', 'phone-1');
+            const { player: other } = service.joinPlayer(second.code, 'Bob', 'phone-2');
+            const firstBefore = first.toState();
+            const secondBefore = second.toState();
+
+            expect(() => service.removePlayerByHost('host-1', other.id)).toThrow(
+                expect.objectContaining({ code: 'PLAYER_NOT_FOUND' }),
+            );
+            expect(first.toState()).toEqual(firstBefore);
+            expect(second.toState()).toEqual(secondBefore);
+            expect(service.sessionOf('phone-2')).toBeDefined();
+        });
+    });
+
+    it('creates a room with the given settings', () => {
+        const room = service.createRoom(playlist, 'host', { targetScore: 5, startingYear: 1995 });
+
+        expect(room.settings).toEqual({ targetScore: 5, startingYear: 1995 });
+    });
 });

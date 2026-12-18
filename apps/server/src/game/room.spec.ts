@@ -1,4 +1,4 @@
-import { RevealedTrack } from '@track-arcade/contracts';
+import { DEFAULT_GAME_SETTINGS, GameSettings, RevealedTrack } from '@track-arcade/contracts';
 import { Room, Shuffle } from './room';
 
 const noShuffle: Shuffle = (items) => [...items];
@@ -14,8 +14,8 @@ function track(releaseYear: number, name = `Song ${releaseYear}`): RevealedTrack
     };
 }
 
-function makeRoom(years: number[]) {
-    return new Room('ABCD', { name: 'Mix', imageUrl: null, tracks: years.map((y) => track(y)) }, noShuffle);
+function makeRoom(years: number[], settings: GameSettings = DEFAULT_GAME_SETTINGS) {
+    return new Room('ABCD', { name: 'Mix', imageUrl: null, tracks: years.map((y) => track(y)) }, settings, noShuffle);
 }
 
 describe('Room', () => {
@@ -208,12 +208,190 @@ describe('Room', () => {
             expect(room.toState().activePlayerId).toBe(b.id);
         });
 
+        it('makes the player after them next when the next player leaves during reveal', () => {
+            const room = makeRoom([1990, 2010, 2020]);
+            const a = room.addPlayer('A');
+            const b = room.addPlayer('B');
+            const c = room.addPlayer('C');
+            room.start();
+            room.guess(a.id, 'before');
+
+            room.removePlayer(b.id);
+
+            expect(room.toState().nextPlayerId).toBe(c.id);
+            room.next();
+            expect(room.toState().activePlayerId).toBe(c.id);
+        });
+
+        it('takes a winner who leaves on game over out of the winners', () => {
+            const room = makeRoom([1990, 2010]);
+            const a = room.addPlayer('A');
+            const b = room.addPlayer('B');
+            room.start();
+            room.guess(a.id, 'before');
+            room.next();
+            room.guess(b.id, 'after');
+            room.next();
+
+            room.removePlayer(a.id);
+
+            expect(room.toState()).toMatchObject({ phase: 'ended', winnerIds: [b.id] });
+        });
+
+        it('ends the game without a winner when the only player leaves during reveal', () => {
+            const room = makeRoom([1990, 2010]);
+            const a = room.addPlayer('A');
+            room.start();
+            room.guess(a.id, 'before');
+
+            room.removePlayer(a.id);
+
+            expect(room.toState()).toMatchObject({ phase: 'ended', winnerIds: [] });
+        });
+
         it('ends the game without a winner when everyone leaves', () => {
             const room = makeRoom([1990]);
             const a = room.addPlayer('A');
             room.start();
             room.removePlayer(a.id);
             expect(room.toState()).toMatchObject({ phase: 'ended', winnerIds: [] });
+        });
+    });
+
+    describe('game settings', () => {
+        it('uses the default settings when none are given', () => {
+            const room = new Room('ABCD', { name: 'Mix', imageUrl: null, tracks: [track(1990)] });
+
+            const state = room.toState();
+
+            expect(state.settings).toEqual({ targetScore: 10, startingYear: 2000 });
+            expect(state.comparisonYear).toBe(2000);
+        });
+
+        it('shows the starting year it was created with as the comparison year in the lobby', () => {
+            const room = makeRoom([1990], { targetScore: 5, startingYear: 1995 });
+
+            const state = room.toState();
+
+            expect(state.settings).toEqual({ targetScore: 5, startingYear: 1995 });
+            expect(state.comparisonYear).toBe(1995);
+        });
+
+        it("keeps only the two settings fields and not the caller's object", () => {
+            const given = { targetScore: 5, startingYear: 1995, extra: 'x' };
+            const room = makeRoom([1990], given);
+            const changed = { targetScore: 7, startingYear: 1985, other: true };
+
+            given.targetScore = 9;
+            room.changeSettings(changed);
+            changed.startingYear = 1960;
+
+            expect(room.toState().settings).toStrictEqual({ targetScore: 7, startingYear: 1985 });
+            expect(room.settings).toStrictEqual({ targetScore: 7, startingYear: 1985 });
+        });
+
+        it('copies the settings it was created with', () => {
+            const given = { targetScore: 5, startingYear: 1995, extra: 'x' };
+            const room = makeRoom([1990], given);
+
+            given.targetScore = 9;
+
+            expect(room.toState().settings).toStrictEqual({ targetScore: 5, startingYear: 1995 });
+        });
+
+        it('updates the settings and the comparison year in the lobby', () => {
+            const room = makeRoom([1990]);
+
+            room.changeSettings({ targetScore: 7, startingYear: 1985 });
+
+            const state = room.toState();
+            expect(state.settings).toEqual({ targetScore: 7, startingYear: 1985 });
+            expect(state.comparisonYear).toBe(1985);
+        });
+
+        it('judges the first guess against the starting year changed in the lobby', () => {
+            const room = makeRoom([1990, 2010]);
+            const a = room.addPlayer('A');
+            room.changeSettings({ targetScore: 7, startingYear: 1985 });
+            room.start();
+            expect(room.toState().comparisonYear).toBe(1985);
+
+            room.guess(a.id, 'after');
+
+            expect(room.toState().lastResult).toMatchObject({ correct: true, previousYear: 1985 });
+        });
+
+        it('ends the game at the first correct guess with a target score of 1', () => {
+            const room = makeRoom([1990, 2010], { targetScore: 1, startingYear: 2000 });
+            const a = room.addPlayer('A');
+            room.addPlayer('B');
+            room.start();
+
+            room.guess(a.id, 'before');
+
+            expect(room.toState()).toMatchObject({ phase: 'ended', winnerIds: [a.id] });
+        });
+
+        it('does not end the game below the target score', () => {
+            const room = makeRoom([1990, 2010, 2020], { targetScore: 2, startingYear: 2000 });
+            const a = room.addPlayer('A');
+            room.start();
+
+            room.guess(a.id, 'before');
+
+            expect(room.toState().phase).toBe('reveal');
+            room.next();
+            room.guess(a.id, 'after');
+            expect(room.toState()).toMatchObject({ phase: 'ended', winnerIds: [a.id] });
+        });
+
+        it('refuses a change while guessing and keeps the settings', () => {
+            const room = makeRoom([1990, 2010]);
+            room.addPlayer('A');
+            room.start();
+
+            expect(() => room.changeSettings({ targetScore: 7, startingYear: 1985 })).toThrow(
+                expect.objectContaining({ code: 'WRONG_PHASE' }),
+            );
+
+            expect(room.toState()).toMatchObject({ settings: DEFAULT_GAME_SETTINGS, comparisonYear: 2000 });
+        });
+
+        it('refuses a change during reveal and keeps the settings', () => {
+            const room = makeRoom([1990, 2010]);
+            const a = room.addPlayer('A');
+            room.start();
+            room.guess(a.id, 'before');
+
+            expect(() => room.changeSettings({ targetScore: 7, startingYear: 1985 })).toThrow(
+                expect.objectContaining({ code: 'WRONG_PHASE' }),
+            );
+
+            expect(room.toState()).toMatchObject({ settings: DEFAULT_GAME_SETTINGS, comparisonYear: 1990 });
+        });
+
+        it('keeps the result on game over and uses the new settings on restart', () => {
+            const room = makeRoom([1990, 1960, 1950, 1940], { targetScore: 1, startingYear: 2000 });
+            const a = room.addPlayer('A');
+            room.start();
+            room.guess(a.id, 'before');
+            const before = room.toState();
+
+            room.changeSettings({ targetScore: 3, startingYear: 1970 });
+
+            const after = room.toState();
+            expect(after.settings).toEqual({ targetScore: 3, startingYear: 1970 });
+            expect(after).toEqual({ ...before, settings: { targetScore: 3, startingYear: 1970 } });
+
+            room.restart();
+            expect(room.toState()).toMatchObject({ phase: 'guessing', comparisonYear: 1970 });
+            room.guess(a.id, 'after'); // 1990 > 1970
+            room.next();
+            room.guess(a.id, 'before'); // 1960 < 1990
+            expect(room.toState().phase).toBe('reveal');
+            room.next();
+            room.guess(a.id, 'before'); // 1950 < 1960
+            expect(room.toState()).toMatchObject({ phase: 'ended', winnerIds: [a.id] });
         });
     });
 });

@@ -1,7 +1,19 @@
-/** Fixed v1 rules. Configurable settings are a v1.1 feature. */
-export const GAME_RULES = {
-    startComparisonYear: 2000,
+/** The values the host chooses for the next game of a room. Both are whole numbers. */
+export interface GameSettings {
+    readonly targetScore: number;
+    readonly startingYear: number;
+}
+
+/** The settings of a room created without any. Frozen, since every room shares it. */
+export const DEFAULT_GAME_SETTINGS: Readonly<GameSettings> = Object.freeze({
     targetScore: 10,
+    startingYear: 2000,
+});
+
+/** Limits of the game settings. The maximum starting year is the current calendar year, so it is not stored. */
+export const GAME_SETTINGS_LIMITS = {
+    targetScore: { min: 1, max: 50 },
+    startingYear: { min: 1900 },
 } as const;
 
 export const NICKNAME_MAX_LENGTH = 20;
@@ -51,7 +63,9 @@ export interface RoomState {
     playlist: PlaylistInfo;
     players: PlayerView[];
     hostConnected: boolean;
-    targetScore: number;
+    /** The settings of the game in progress, or of the next game in the lobby and on the game-over screen. */
+    settings: GameSettings;
+    /** Equals `settings.startingYear` while the phase is `lobby`. */
     comparisonYear: number;
     turnNumber: number;
     /** Whose turn it is while guessing. */
@@ -82,4 +96,25 @@ export function isValidNickname(raw: unknown): raw is string {
     if (typeof raw !== 'string') return false;
     const nickname = normalizeNickname(raw);
     return nickname.length >= 1 && nickname.length <= NICKNAME_MAX_LENGTH;
+}
+
+/**
+ * True only for an object whose `targetScore` and `startingYear` are integers within
+ * `GAME_SETTINGS_LIMITS`, with `now`'s calendar year as the maximum starting year.
+ * Extra fields are allowed.
+ */
+export function isValidGameSettings(value: unknown, now: Date): value is GameSettings {
+    if (typeof value !== 'object' || value === null) return false;
+
+    const { targetScore, startingYear } = value as Record<string, unknown>;
+    const { targetScore: target, startingYear: year } = GAME_SETTINGS_LIMITS;
+
+    return (
+        isIntegerWithin(targetScore, target.min, target.max) &&
+        isIntegerWithin(startingYear, year.min, now.getFullYear())
+    );
+}
+
+function isIntegerWithin(value: unknown, min: number, max: number): boolean {
+    return Number.isInteger(value) && (value as number) >= min && (value as number) <= max;
 }

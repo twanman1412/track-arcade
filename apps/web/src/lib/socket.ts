@@ -73,6 +73,11 @@ export function useOnConnect(onConnect: () => void): void {
     }, [onConnect]);
 }
 
+/**
+ * The latest room state of this tab. `room:closed` (the room was closed) and
+ * `player:removed` (the host removed this player) both clear the state and
+ * set `closedReason` to the reason the server gave.
+ */
 export function useRoomState(): {
     state: RoomState | null;
     closedReason: string | null;
@@ -90,9 +95,11 @@ export function useRoomState(): {
         };
         s.on('room:state', onState);
         s.on('room:closed', onClosed);
+        s.on('player:removed', onClosed);
         return () => {
             s.off('room:state', onState);
             s.off('room:closed', onClosed);
+            s.off('player:removed', onClosed);
         };
     }, []);
     return {

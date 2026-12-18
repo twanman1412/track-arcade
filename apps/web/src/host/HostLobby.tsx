@@ -1,7 +1,8 @@
-import { RoomState } from '@track-arcade/contracts';
+import { GameSettings, PlayerView, RoomState } from '@track-arcade/contracts';
 import { QRCodeSVG } from 'qrcode.react';
 import { Button } from '../ui/Button';
 import ui from '../ui/ui.module.css';
+import { GameSettingsForm } from './GameSettingsForm';
 import styles from './host.module.css';
 
 interface HostLobbyProps {
@@ -10,9 +11,21 @@ interface HostLobbyProps {
     joinBase: string;
     starting: boolean;
     onStart: () => void;
+    /** Called with valid settings as the host changes them. */
+    onSettingsChange: (settings: GameSettings) => void;
+    /** When given, each player chip becomes a button to remove that player. */
+    onSelectPlayer?: (player: PlayerView) => void;
 }
 
-export function HostLobby({ state, joinLink, joinBase, starting, onStart }: HostLobbyProps) {
+export function HostLobby({
+    state,
+    joinLink,
+    joinBase,
+    starting,
+    onStart,
+    onSettingsChange,
+    onSelectPlayer,
+}: HostLobbyProps) {
     return (
         <div className={styles.lobby}>
             <section className={`${ui.card} ${styles.joinPanel}`}>
@@ -42,12 +55,31 @@ export function HostLobby({ state, joinLink, joinBase, starting, onStart }: Host
                     ) : (
                         <ul className={styles.chips}>
                             {state.players.map((player) => (
-                                <li key={player.id} className={styles.chip}>
-                                    {player.nickname}
+                                <li key={player.id}>
+                                    {onSelectPlayer ? (
+                                        <button
+                                            type="button"
+                                            className={`${styles.chip} ${styles.chipButton}`}
+                                            aria-label={`Remove ${player.nickname}`}
+                                            title={`Remove ${player.nickname}`}
+                                            onClick={() => onSelectPlayer(player)}
+                                        >
+                                            {player.nickname}
+                                            <span className={`${styles.chipRemove} ${styles.icon}`} aria-hidden="true">
+                                                ×
+                                            </span>
+                                        </button>
+                                    ) : (
+                                        <span className={styles.chip}>{player.nickname}</span>
+                                    )}
                                 </li>
                             ))}
                         </ul>
                     )}
+                </div>
+                <div className={styles.settingsPanel}>
+                    <p className={ui.label}>Game settings</p>
+                    <GameSettingsForm settings={state.settings} disabled={starting} onChange={onSettingsChange} />
                 </div>
                 <Button size="large" disabled={state.players.length === 0 || starting} onClick={onStart}>
                     Start game

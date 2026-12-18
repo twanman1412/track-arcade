@@ -11,7 +11,7 @@ const base: RoomState = {
         { id: 'b', nickname: 'Bob', score: 1, connected: true },
     ],
     hostConnected: true,
-    targetScore: 10,
+    settings: { targetScore: 10, startingYear: 2000 },
     comparisonYear: 1994,
     turnNumber: 3,
     activePlayerId: 'a',
@@ -72,6 +72,22 @@ describe('Controller', () => {
         expect(screen.getByText('1987')).toBeTruthy();
         fireEvent.click(screen.getByRole('button', { name: 'Next song' }));
         expect(onNext).toHaveBeenCalled();
+    });
+
+    it('shows the game settings in the lobby', () => {
+        renderController(
+            { ...base, phase: 'lobby', activePlayerId: null, settings: { targetScore: 7, startingYear: 1985 } },
+            'a',
+        );
+        expect(screen.getByText('First to 7 points · starts at 1985')).toBeTruthy();
+    });
+
+    it('uses the singular for a target of one point', () => {
+        renderController(
+            { ...base, phase: 'lobby', activePlayerId: null, settings: { targetScore: 1, startingYear: 1995 } },
+            'a',
+        );
+        expect(screen.getByText('First to 1 point · starts at 1995')).toBeTruthy();
     });
 
     it('tells a winner they won', () => {

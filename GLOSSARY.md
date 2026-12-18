@@ -8,6 +8,36 @@ A music party game for Spotify playlists: players guess whether each song came o
 One game session that players join with its room code, from the lobby until the game ends.
 _Avoid_: Game, lobby, session
 
+**Host**:
+The device that created a **Room** and controls it: it changes the **Game settings**, starts the game and removes **Players**.
+_Avoid_: Admin, owner, TV
+
+**Player**:
+A person seated in a **Room** under a nickname, taking turns to guess.
+_Avoid_: User, guest, participant
+
+**Remove**:
+To take a **Player** out of a **Room**, with their score. It happens when the **Host** removes them, when they leave, or when they stay disconnected too long. A removed player may join again as a new **Player**.
+_Avoid_: Kick, ban
+
+### Game settings
+
+**Game settings**:
+The values the **Host** chooses for the next game of a **Room**: the **Target score** and the **Starting year**.
+_Avoid_: Game rules, options, config (the rules of a game mode are fixed)
+
+**Target score**:
+The number of points a **Player** needs to win.
+_Avoid_: Points to win, goal, max score
+
+**Starting year**:
+The **Comparison year** shown for the first song of a game.
+_Avoid_: Start comparison year, initial year
+
+**Comparison year**:
+The year on screen that the current song's release year is guessed against; after each guess it becomes the release year of that song.
+_Avoid_: Target year, reference year
+
 ### Play modes
 
 **Play mode**:

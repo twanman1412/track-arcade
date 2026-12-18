@@ -1,5 +1,5 @@
-import { ClientConfig } from '@track-arcade/contracts';
-import { useState } from 'react';
+import { ClientConfig, GameSettings, PlayerView } from '@track-arcade/contracts';
+import { useCallback, useState } from 'react';
 import { useClientConfig } from '../lib/config';
 import { joinBaseUrl, joinUrl } from '../lib/join-url';
 import { navigate } from '../lib/router';
@@ -13,6 +13,8 @@ import { HostGameOver } from './HostGameOver';
 import { HostLobby } from './HostLobby';
 import { HostSetup } from './HostSetup';
 import { HostStage } from './HostStage';
+import { rememberSettings } from './remembered-settings';
+import { RemovePlayerDialog } from './RemovePlayerDialog';
 import { useHostPlayback } from './use-host-playback';
 import { useHostSession } from './use-host-session';
 
@@ -51,6 +53,9 @@ function HostGame({ config }: { config: ClientConfig }) {
     const playback = useHostPlayback(state);
     const [busy, setBusy] = useState(false);
     const [actionError, setActionError] = useState<string | null>(null);
+    const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
+    const [removing, setRemoving] = useState(false);
+    const closeRemoval = useCallback(() => setSelectedPlayerId(null), []);
 
     const joinBase = joinBaseUrl(config);
 
@@ -64,6 +69,31 @@ function HostGame({ config }: { config: ClientConfig }) {
         } finally {
             setBusy(false);
         }
+    }
+
+    function changeSettings(settings: GameSettings) {
+        setActionError(null);
+        request('host:settings', settings).then(
+            () => rememberSettings(settings),
+            (err: Error) => setActionError(err.message),
+        );
+    }
+
+    async function removePlayer(playerId: string) {
+        setRemoving(true);
+        setActionError(null);
+        try {
+            await request('host:remove-player', { playerId });
+        } catch (err) {
+            setActionError((err as Error).message);
+        } finally {
+            setRemoving(false);
+            setSelectedPlayerId(null);
+        }
+    }
+
+    function selectPlayer(player: PlayerView) {
+        setSelectedPlayerId(player.id);
     }
 
     function newRoom() {
@@ -104,6 +134,9 @@ function HostGame({ config }: { config: ClientConfig }) {
         );
     }
 
+    // Looked up on every state, so the question closes by itself when the player leaves.
+    const selectedPlayer = state.players.find((player) => player.id === selectedPlayerId) ?? null;
+
     return (
         <main className={`${ui.page} ${styles.host}`}>
             <ConnectionStatus />
@@ -140,6 +173,8 @@ function HostGame({ config }: { config: ClientConfig }) {
                     joinBase={joinBase}
                     joinLink={joinUrl(joinBase, state.code)}
                     starting={busy}
+                    onSettingsChange={changeSettings}
+                    onSelectPlayer={selectPlayer}
                     onStart={() =>
                         void run(async () => {
                             // Starting the player inside the click lets the browser allow audio.
@@ -150,7 +185,11 @@ function HostGame({ config }: { config: ClientConfig }) {
                 />
             )}
             {(state.phase === 'guessing' || state.phase === 'reveal') && (
-                <HostStage state={state} onNext={() => void run(() => request('turn:next'))} />
+                <HostStage
+                    state={state}
+                    onNext={() => void run(() => request('turn:next'))}
+                    onSelectPlayer={selectPlayer}
+                />
             )}
             {state.phase === 'ended' && (
                 <HostGameOver
@@ -163,8 +202,17 @@ function HostGame({ config }: { config: ClientConfig }) {
                         })
                     }
                     onNewRoom={newRoom}
+                    onSettingsChange={changeSettings}
+                    onSelectPlayer={selectPlayer}
                 />
             )}
+
+            <RemovePlayerDialog
+                player={selectedPlayer}
+                busy={removing}
+                onConfirm={(playerId) => void removePlayer(playerId)}
+                onCancel={closeRemoval}
+            />
         </main>
     );
 }
