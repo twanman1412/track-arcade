@@ -134,7 +134,10 @@ describe('creating a room with a mode the playlist is too short for', () => {
 
     /** Remembers Timeline as the last mode used, after the given Higher or Lower settings, if any. */
     function rememberTimeline(higherOrLower: GameSettings | null) {
-        if (higherOrLower) rememberSettings(higherOrLower);
+        if (higherOrLower) {
+            rememberSettings(higherOrLower);
+        }
+
         rememberSettings({ mode: 'timeline', targetScore: 8 });
     }
 

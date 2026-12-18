@@ -17,7 +17,10 @@ async function createRoom(create: CreateRoomRequest): Promise<HostSession> {
     try {
         const session = await request('host:create', create);
 
-        if (create.settings) rememberSettings(create.settings);
+        if (create.settings) {
+            rememberSettings(create.settings);
+        }
+
         return session;
     } catch (err) {
         const fallsBack =

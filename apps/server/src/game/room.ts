@@ -73,6 +73,7 @@ export class Room {
         }
 
         const next = pickGameSettings(settings);
+
         if (this._phase === 'ended') {
             // Only checks that the playlist fits the mode; the restart builds a fresh game.
             this.#prepareLobby(next);
@@ -184,7 +185,9 @@ export class Room {
         }
 
         this.lastResult = this.#game.judge(playerId, guess, this.tracks[this.trackIndex]);
-        if (this.lastResult.correct) player.score += 1;
+        if (this.lastResult.correct) {
+            player.score += 1;
+        }
 
         if (player.score >= this.#settings.targetScore) {
             this._phase = 'ended';
