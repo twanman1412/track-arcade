@@ -146,6 +146,14 @@ A placement is correct when the song's year is between its two neighbours' years
 - **The mode picker disables a mode the playlist is too short for,** with a hint, so the host cannot pick Timeline with a 1-song playlist.
 - **A remembered mode never blocks a new room.** When the host device remembers Timeline and the chosen playlist has 1 song, the host page creates the room as Higher or Lower instead, with its remembered settings or the defaults.
 - **The Row on the big screen is a set of compact tiles that wrap onto lines,** with the year large, and the newly placed song kept in view. Reveal title: _Sam placed the song_.
+- **Implementation details that last.** Kept from the build:
+  - The active player's controls (_Before_/_After_, _Place_) are part of the mode's phone view, in the phone body, not in the controller's footer.
+  - The **Starting song** is drawn by position and taken out of the deck by position, so a duplicate of it in the playlist is still played.
+  - A result's `guess` holds only the mode's own fields; extra fields a client sends are dropped.
+  - The phone's Timeline reveal also says who placed the song, as the Higher or Lower reveal says who guessed.
+  - Switching a Timeline lobby to Higher or Lower pauses the **Starting song**.
+  - The host page retries a refused room creation as Higher or Lower only when the remembered mode was not already Higher or Lower. Saving Timeline settings keeps Higher or Lower settings stored in the old shape.
+  - `fisherYatesShuffle` lives in `apps/server/src/game/game-mode.ts`, beside `Shuffle`.
 - **Roadmap.** v1.1 becomes _Game Settings & Game Modes_ with **Timeline**. Remote mode moves to a _Later_ section, and Timeline leaves the v2 list of additional modes.
 
 ## Acceptance criteria
