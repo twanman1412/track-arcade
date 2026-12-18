@@ -116,7 +116,7 @@ The core has two parts:
 - **Web.** `HostStage.tsx` [W5] and `Controller.tsx` [W6] narrow `state.game` to read `comparisonYear` and send `{ mode: 'higher-or-lower', side }`. `GameSettingsForm.tsx` [W3] reports Higher or Lower settings and takes `trackCount`. `HostLobby.tsx` and `HostGameOver.tsx` [W5] pass `trackCount`. `remembered-settings.ts` [W4] gets the frozen signatures, Higher or Lower only. `HomePage.tsx` [—] reads `DEFAULT_SETTINGS_BY_MODE['higher-or-lower'].startingYear`. Stub components `HigherOrLowerStage.tsx`, `HigherOrLowerPhone.tsx` [W1] and `TimelineLobby.tsx`, `TimelineStage.tsx`, `TimelinePhone.tsx` [W2] render `null`. The specs [owners below] are moved to the fixture and the new shapes only.
 
 - **Verify:** `make lint` and `make test` pass. `nx run contracts:test` covers every new contract function, including the spec's `isValidGameSettings` criterion and the placement cases of the Timeline criteria.
-- [ ] Done
+- [x] Done
 
 ## Tasks
 
@@ -233,4 +233,8 @@ The core has two parts:
 
 ## Deviations
 
-<Filled in during implementation.>
+- **Core:** `spotify.service.ts` also imported `GameError` and `Playlist` from `room.ts`; it now imports them from `game-mode.ts`.
+- **Core:** the stub rules-module methods take no parameters (avoids unused-variable lint warnings); S1 and S2 add them back.
+- **Core:** the `room.ts` shim also rejects an invalid `side` with `INVALID_INPUT`; S1 and S3 replace it.
+- **Core:** `HomePage` still reads `DEFAULT_GAME_SETTINGS.targetScore` for its "10 points" text.
+- **Core:** `DEFAULT_GAME_SETTINGS` is typed `Readonly<HigherOrLowerSettings>` as the plan and the spec's Decisions say, not `GameSettings` as the spec's Contract lists it.
