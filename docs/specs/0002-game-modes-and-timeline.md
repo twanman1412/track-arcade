@@ -138,6 +138,14 @@ A placement is correct when the song's year is between its two neighbours' years
 - **The game-over screen keeps the last game's state.** As in spec 0001, changing the settings there, including the mode, changes only `settings`. `game`, scores and winners stay until _Play again_.
 - **Timeline needs at least 2 songs.** One for the **Starting song** and one to place. Higher or Lower still plays with 1.
 - **Old remembered settings still work.** A host device that stored settings before this feature keeps its target score and starting year, as Higher or Lower.
+- **The target score belongs to `Room`, the rest of the settings to the rules module.** A `GameMode` also carries its `mode`. In the lobby, `Room` keeps the current rules module when only `targetScore` changes, which is how Timeline keeps its **Starting song**. Any other change builds a new module.
+- **`PLAYLIST_TOO_SHORT` comes from the rules module.** Timeline's `lobby()` and `begin()` throw it. On the game-over screen, `Room` checks a mode change by preparing the next game's module, and throws it away until _Play again_ builds a fresh one.
+- **The side of a Higher or Lower guess is checked by its rules module,** in `judge`, after the turn, as the error order requires. The gateway checks only that the guess carries a known `mode`.
+- **Contract helpers.** `SettingsOf<M>` names the settings of one mode, `DEFAULT_SETTINGS_BY_MODE` is typed per mode, and `pickGameSettings` keeps only the base fields and the chosen mode's own, for `room:state` and for storage. `DEFAULT_GAME_SETTINGS` is typed as Higher or Lower settings, which a `GameSettings` accepts.
+- **The web registry entry also holds** the mode's settings fields as data (key, label, limits), its `minimumTracks`, its song count for "Song N of M" and its lobby song. The mode's big-screen view covers the turn title and everything up to the result banner, and its phone view covers the whole phone body while guessing and at the reveal.
+- **The mode picker disables a mode the playlist is too short for,** with a hint, so the host cannot pick Timeline with a 1-song playlist.
+- **A remembered mode never blocks a new room.** When the host device remembers Timeline and the chosen playlist has 1 song, the host page creates the room as Higher or Lower instead, with its remembered settings or the defaults.
+- **The Row on the big screen is a set of compact tiles that wrap onto lines,** with the year large, and the newly placed song kept in view. Reveal title: _Sam placed the song_.
 - **Roadmap.** v1.1 becomes _Game Settings & Game Modes_ with **Timeline**. Remote mode moves to a _Later_ section, and Timeline leaves the v2 list of additional modes.
 
 ## Acceptance criteria
