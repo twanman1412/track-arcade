@@ -87,6 +87,10 @@ While players join, the big screen plays music only in **Timeline**, where the *
 - **No music on the game-over screen.** The lobby is where players wait to join.
 - **Every playlist needs 2 songs.** A 1-song playlist cannot host any mode, so a refused room has nothing to fall back to. The setup page says why and lets the host pick another playlist.
 - **Old remembered settings still work.** A stored starting year is dropped, and the target score is kept.
+- **Play again draws from the whole playlist,** so it may draw the last game's **Starting song** again.
+- **The Starting song card sits under the join panel,** where Timeline's card was. A mode's own `LobbyView` goes below it.
+- **The settings form still builds a mode's own fields from the registry,** though no mode has any today, so a later mode can add one.
+- **The setup page words the too-short error itself,** from the `PLAYLIST_TOO_SHORT` code. The server's message says the same.
 
 ## Acceptance criteria
 
