@@ -161,7 +161,7 @@ The core has two parts:
 - **Owns:** `apps/server/src/gateway/game.gateway.ts`, `apps/server/src/gateway/game.gateway.spec.ts`
 - **Brief:** `player:guess` checks that the body has a `guess` object whose `mode` is in `GAME_MODES` (`INVALID_INPUT`), then hands it to `Room.guess()`, which checks seat, phase, turn and then the guess itself, in the spec's order. `host:settings` and `host:create` pass `PLAYLIST_TOO_SHORT` through. Update the `INVALID_SETTINGS` message so it does not name only the starting year. Socket-level tests for every criterion that names an event or an ack: settings changes and their broadcasts, `WRONG_PHASE` mid-game, the game-over mode change and restart, `PLAYLIST_TOO_SHORT` on create and settings with a 1-song playlist (and Higher or Lower still working with it), every malformed guess, `NOT_YOUR_TURN`, and `room:state` never carrying the current song's year while guessing.
 - **Verify:** `npx jest -c apps/server/jest.config.cts apps/server/src/gateway`
-- [ ] Done
+- [x] Done
 
 ### W1. Higher or Lower views
 
