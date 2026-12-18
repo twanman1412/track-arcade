@@ -1,0 +1,11 @@
+/* The active player's turn: the question on top, the buttons at the bottom of the body. */
+.turn {
+    display: grid;
+    grid-template-rows: 1fr auto;
+    gap: var(--space-xl);
+    height: 100%;
+}
+
+.turn > :first-child {
+    align-self: center;
+}
