@@ -1,3 +1,4 @@
+import { playlistOf } from '../game/testing';
 import { RECONNECT_GRACE_MS, ROOM_IDLE_TIMEOUT_MS, RoomsService } from './rooms.service';
 
 const playlist = {
@@ -194,5 +195,29 @@ describe('RoomsService', () => {
         });
 
         expect(room.settings).toEqual({ mode: 'higher-or-lower', targetScore: 5, startingYear: 1995 });
+    });
+
+    it('creates a Timeline room', () => {
+        const room = service.createRoom(playlist, 'host', { mode: 'timeline', targetScore: 5 });
+
+        expect(room.toState()).toMatchObject({
+            settings: { mode: 'timeline', targetScore: 5 },
+            game: { mode: 'timeline' },
+        });
+    });
+
+    it('refuses a Timeline room with a 1-song playlist and registers nothing', () => {
+        expect(() => service.createRoom(playlistOf([1990]), 'host', { mode: 'timeline', targetScore: 10 })).toThrow(
+            expect.objectContaining({ code: 'PLAYLIST_TOO_SHORT' }),
+        );
+
+        expect(service.sessionOf('host')).toBeUndefined();
+        expect(() => service.requireHost('host')).toThrow(expect.objectContaining({ code: 'NOT_HOST' }));
+    });
+
+    it('creates a Higher or Lower room with a 1-song playlist', () => {
+        const room = service.createRoom(playlistOf([1990]), 'host');
+
+        expect(service.getRoom(room.code)).toBe(room);
     });
 });

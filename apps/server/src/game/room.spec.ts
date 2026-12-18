@@ -1,6 +1,7 @@
-import { DEFAULT_GAME_SETTINGS, GameSettings, RevealedTrack } from '@track-arcade/contracts';
+import { DEFAULT_GAME_SETTINGS, GameSettings, RevealedTrack, RoomState } from '@track-arcade/contracts';
 import { Shuffle } from './game-mode';
 import { Room } from './room';
+import { inOrder, playlistOf } from './testing';
 
 const noShuffle: Shuffle = (items) => [...items];
 
@@ -423,4 +424,380 @@ describe('Room', () => {
             expect(room.toState()).toMatchObject({ phase: 'ended', winnerIds: [a.id] });
         });
     });
+
+    describe('game modes', () => {
+        it('creates a Timeline room with a row of just its starting song from the playlist', () => {
+            const playlist = playlistOf([1979, 1985, 1991]);
+
+            const room = new Room('ABCD', playlist, { mode: 'timeline', targetScore: 5 }, rotating());
+
+            const state = room.toState();
+            expect(state.settings).toStrictEqual({ mode: 'timeline', targetScore: 5 });
+            expect(state.game.mode).toBe('timeline');
+            if (state.game.mode !== 'timeline') return;
+            expect(playlist.tracks).toContainEqual(state.game.startingSong);
+            expect(state.game.row).toEqual([state.game.startingSong]);
+        });
+
+        it('refuses to create a Timeline room with a 1-song playlist', () => {
+            expect(() => new Room('ABCD', playlistOf([1990]), { mode: 'timeline', targetScore: 10 }, inOrder)).toThrow(
+                expect.objectContaining({ code: 'PLAYLIST_TOO_SHORT' }),
+            );
+        });
+
+        it('plays Higher or Lower with a 1-song playlist', () => {
+            const room = new Room('ABCD', playlistOf([1990]), DEFAULT_GAME_SETTINGS, inOrder);
+            const a = room.addPlayer('A');
+            room.start();
+
+            room.guess(a.id, { mode: 'higher-or-lower', side: 'before' });
+
+            expect(room.toState()).toMatchObject({ phase: 'reveal', lastResult: { correct: true } });
+        });
+
+        it('switches a Higher or Lower lobby to Timeline', () => {
+            const playlist = playlistOf([1979, 1985]);
+            const room = new Room('ABCD', playlist, DEFAULT_GAME_SETTINGS, inOrder);
+
+            room.changeSettings({ mode: 'timeline', targetScore: 10 });
+
+            const state = room.toState();
+            const startingSong = playlist.tracks[0];
+            expect(state.settings).toStrictEqual({ mode: 'timeline', targetScore: 10 });
+            expect(state.game).toEqual({ mode: 'timeline', startingSong, row: [startingSong] });
+        });
+
+        it('keeps the starting song when only the target score changes in a Timeline lobby', () => {
+            const room = new Room(
+                'ABCD',
+                playlistOf([1979, 1985, 1991, 1999]),
+                { mode: 'timeline', targetScore: 10 },
+                rotating(),
+            );
+            const before = room.toState().game;
+
+            room.changeSettings({ mode: 'timeline', targetScore: 3 });
+
+            expect(room.toState().settings).toStrictEqual({ mode: 'timeline', targetScore: 3 });
+            expect(room.toState().game).toEqual(before);
+        });
+
+        it('switches a Timeline lobby to Higher or Lower at its starting year', () => {
+            const room = new Room('ABCD', playlistOf([1979, 1985]), { mode: 'timeline', targetScore: 10 }, inOrder);
+
+            room.changeSettings({ mode: 'higher-or-lower', targetScore: 10, startingYear: 1995 });
+
+            expect(room.toState().game).toEqual({ mode: 'higher-or-lower', comparisonYear: 1995 });
+        });
+
+        it('draws a new starting song when the lobby switches away from Timeline and back', () => {
+            const room = new Room(
+                'ABCD',
+                playlistOf([1979, 1985, 1991, 1999]),
+                { mode: 'timeline', targetScore: 10 },
+                rotating(),
+            );
+            const before = startingSongOf(room);
+
+            room.changeSettings(DEFAULT_GAME_SETTINGS);
+            room.changeSettings({ mode: 'timeline', targetScore: 10 });
+
+            expect(startingSongOf(room)).not.toEqual(before);
+        });
+
+        it('refuses Timeline in the lobby with a 1-song playlist and changes nothing', () => {
+            const room = new Room('ABCD', playlistOf([1990]), DEFAULT_GAME_SETTINGS, inOrder);
+            const before = room.toState();
+
+            expect(() => room.changeSettings({ mode: 'timeline', targetScore: 10 })).toThrow(
+                expect.objectContaining({ code: 'PLAYLIST_TOO_SHORT' }),
+            );
+
+            expect(room.toState()).toEqual(before);
+        });
+
+        it('refuses a mode change while guessing and changes nothing', () => {
+            const room = new Room('ABCD', playlistOf([1979, 1985]), DEFAULT_GAME_SETTINGS, inOrder);
+            room.addPlayer('A');
+            room.start();
+            const before = room.toState();
+
+            expect(() => room.changeSettings({ mode: 'timeline', targetScore: 10 })).toThrow(
+                expect.objectContaining({ code: 'WRONG_PHASE' }),
+            );
+
+            expect(room.toState()).toEqual(before);
+        });
+
+        it('refuses a mode change during reveal and changes nothing', () => {
+            const room = new Room('ABCD', playlistOf([1979, 1985]), { mode: 'timeline', targetScore: 10 }, inOrder);
+            const a = room.addPlayer('A');
+            room.start();
+            room.guess(a.id, { mode: 'timeline', gap: 1 });
+            const before = room.toState();
+
+            expect(() => room.changeSettings(DEFAULT_GAME_SETTINGS)).toThrow(
+                expect.objectContaining({ code: 'WRONG_PHASE' }),
+            );
+
+            expect(room.toState()).toEqual(before);
+        });
+
+        it('keeps the last game on game over when the mode changes, and restarts as Timeline', () => {
+            const room = new Room(
+                'ABCD',
+                playlistOf([1990, 1979, 1985]),
+                { ...DEFAULT_GAME_SETTINGS, targetScore: 1 },
+                inOrder,
+            );
+            const a = room.addPlayer('A');
+            room.start();
+            room.guess(a.id, { mode: 'higher-or-lower', side: 'before' });
+            const before = room.toState();
+
+            room.changeSettings({ mode: 'timeline', targetScore: 2 });
+
+            expect(room.toState()).toEqual({ ...before, settings: { mode: 'timeline', targetScore: 2 } });
+
+            room.restart();
+
+            const state = room.toState();
+            expect(state).toMatchObject({ phase: 'guessing', players: [{ score: 0 }], winnerIds: [] });
+            expect(state.game.mode).toBe('timeline');
+            if (state.game.mode !== 'timeline') return;
+            expect(state.game.row).toEqual([state.game.startingSong]);
+        });
+
+        it('refuses Timeline on game over with a 1-song playlist and changes nothing', () => {
+            const room = new Room('ABCD', playlistOf([1990]), DEFAULT_GAME_SETTINGS, inOrder);
+            const a = room.addPlayer('A');
+            room.start();
+            room.guess(a.id, { mode: 'higher-or-lower', side: 'before' });
+            room.next();
+            const before = room.toState();
+
+            expect(() => room.changeSettings({ mode: 'timeline', targetScore: 10 })).toThrow(
+                expect.objectContaining({ code: 'PLAYLIST_TOO_SHORT' }),
+            );
+
+            expect(room.toState()).toEqual(before);
+        });
+
+        it('refuses a Timeline guess in a Higher or Lower game and changes nothing', () => {
+            const room = new Room('ABCD', playlistOf([1979, 1985]), DEFAULT_GAME_SETTINGS, inOrder);
+            const a = room.addPlayer('A');
+            room.start();
+            const before = room.toState();
+
+            expect(() => room.guess(a.id, { mode: 'timeline', gap: 0 })).toThrow(
+                expect.objectContaining({ code: 'INVALID_INPUT' }),
+            );
+
+            expect(room.toState()).toEqual(before);
+        });
+    });
+
+    describe('Timeline', () => {
+        function timelineRoom(years: number[], targetScore = 10, shuffle: Shuffle = inOrder): Room {
+            return new Room('ABCD', playlistOf(years), { mode: 'timeline', targetScore }, shuffle);
+        }
+
+        it('never plays the starting song as a turn, nor any song twice', () => {
+            const room = timelineRoom([1979, 1985, 1991, 1999], 10, rotating());
+            const a = room.addPlayer('A');
+            const startingSong = startingSongOf(room);
+            room.start();
+            const played: string[] = [];
+
+            while (room.phase !== 'ended') {
+                played.push(room.toState().currentTrack?.uri ?? '');
+                room.guess(a.id, { mode: 'timeline', gap: 0 });
+                room.next();
+            }
+
+            expect(played).toHaveLength(3);
+            expect(new Set(played).size).toBe(3);
+            expect(played).not.toContain(startingSong.uri);
+        });
+
+        it('keeps the starting song drawn in the lobby for the game', () => {
+            const room = timelineRoom([1979, 1985, 1991, 1999], 10, rotating());
+            room.addPlayer('A');
+            const startingSong = startingSongOf(room);
+
+            room.start();
+
+            expect(room.toState().game).toEqual({ mode: 'timeline', startingSong, row: [startingSong] });
+        });
+
+        it('ends after 3 turns with 4 songs, with the highest score winning', () => {
+            const room = timelineRoom([1985, 1991, 1979, 1999]);
+            const a = room.addPlayer('A');
+            const b = room.addPlayer('B');
+            room.start();
+
+            room.guess(a.id, { mode: 'timeline', gap: 1 }); // 1991 after 1985: correct
+            room.next();
+            room.guess(b.id, { mode: 'timeline', gap: 2 }); // 1979 after 1991: wrong
+            room.next();
+            room.guess(a.id, { mode: 'timeline', gap: 3 }); // 1999 after 1991: correct
+            room.next();
+
+            const state = room.toState();
+            expect(state.phase).toBe('ended');
+            expect(state.turnNumber).toBe(3);
+            expect(state.players.map((p) => p.score)).toEqual([2, 0]);
+            expect(state.winnerIds).toEqual([a.id]);
+        });
+
+        it('scores a correct placement and adds the song to the row', () => {
+            const room = timelineRoom([1985, 1991, 1979]);
+            const a = room.addPlayer('A');
+            room.start();
+
+            room.guess(a.id, { mode: 'timeline', gap: 1 });
+
+            const state = room.toState();
+            expect(state.phase).toBe('reveal');
+            expect(state.players[0].score).toBe(1);
+            expect(state.lastResult).toMatchObject({ mode: 'timeline', playerId: a.id, correct: true, index: 1 });
+            expect(rowYears(state)).toEqual([1985, 1991]);
+        });
+
+        it('scores nothing for a wrong placement and still adds the song to the row', () => {
+            const room = timelineRoom([1985, 1991, 1979]);
+            const a = room.addPlayer('A');
+            room.start();
+
+            room.guess(a.id, { mode: 'timeline', gap: 0 });
+
+            const state = room.toState();
+            expect(state.players[0].score).toBe(0);
+            expect(state.lastResult).toMatchObject({ correct: false, index: 1, guess: { mode: 'timeline', gap: 0 } });
+            expect(rowYears(state)).toEqual([1985, 1991]);
+        });
+
+        it('ends with target score 2 at the second correct placement, with that song in the row', () => {
+            const room = timelineRoom([1985, 1991, 1979, 1999], 2);
+            const a = room.addPlayer('A');
+            room.start();
+
+            room.guess(a.id, { mode: 'timeline', gap: 1 });
+            room.next();
+            room.guess(a.id, { mode: 'timeline', gap: 0 });
+
+            const state = room.toState();
+            expect(state).toMatchObject({ phase: 'ended', winnerIds: [a.id] });
+            expect(rowYears(state)).toEqual([1979, 1985, 1991]);
+        });
+
+        it('gives the next player the same song and row when the active player leaves', () => {
+            const room = timelineRoom([1985, 1991, 1979]);
+            const a = room.addPlayer('A');
+            const b = room.addPlayer('B');
+            room.start();
+            room.guess(a.id, { mode: 'timeline', gap: 1 });
+            room.next();
+            const before = room.toState();
+
+            room.removePlayer(b.id);
+
+            const state = room.toState();
+            expect(state.activePlayerId).toBe(a.id);
+            expect(state.currentTrack).toEqual(before.currentTrack);
+            expect(state.game).toEqual(before.game);
+        });
+
+        it('restarts with a new starting song, a row of one song and every score at 0', () => {
+            const room = timelineRoom([1979, 1985, 1991, 1999], 1, rotating());
+            const a = room.addPlayer('A');
+            room.start();
+            const firstStartingSong = startingSongOf(room);
+            playToTheEnd(room, a.id);
+
+            room.restart();
+
+            const state = room.toState();
+            expect(state).toMatchObject({
+                phase: 'guessing',
+                players: [{ score: 0 }],
+                lastResult: null,
+                winnerIds: [],
+            });
+            const startingSong = startingSongOf(room);
+            expect(startingSong).not.toEqual(firstStartingSong);
+            expect(state.game).toEqual({ mode: 'timeline', startingSong, row: [startingSong] });
+            expect(state.currentTrack?.uri).not.toBe(startingSong.uri);
+        });
+
+        it('never shows the year of the current song while guessing', () => {
+            const room = timelineRoom([1985, 1991]);
+            room.addPlayer('A');
+            room.start();
+
+            const state = room.toState();
+
+            expect(state.currentTrack).not.toHaveProperty('releaseYear');
+            expect(JSON.stringify(state)).not.toContain('1991');
+            expect(rowYears(state)).toEqual([1985]);
+        });
+
+        it('refuses a Higher or Lower guess and an out-of-range gap, and changes nothing', () => {
+            const room = timelineRoom([1985, 1991]);
+            const a = room.addPlayer('A');
+            room.start();
+            const before = room.toState();
+
+            expect(() => room.guess(a.id, { mode: 'higher-or-lower', side: 'before' })).toThrow(
+                expect.objectContaining({ code: 'INVALID_INPUT' }),
+            );
+            expect(() => room.guess(a.id, { mode: 'timeline', gap: 2 })).toThrow(
+                expect.objectContaining({ code: 'INVALID_INPUT' }),
+            );
+
+            expect(room.toState()).toEqual(before);
+        });
+
+        it('checks the turn before the guess', () => {
+            const room = timelineRoom([1985, 1991]);
+            room.addPlayer('A');
+            const b = room.addPlayer('B');
+            room.start();
+
+            expect(() => room.guess(b.id, { mode: 'timeline', gap: 99 })).toThrow(
+                expect.objectContaining({ code: 'NOT_YOUR_TURN' }),
+            );
+        });
+    });
 });
+
+/** A shuffle that rotates the items one step further on each call, so every draw differs from the last. */
+function rotating(): Shuffle {
+    let calls = 0;
+    return (items) => {
+        calls += 1;
+        const k = items.length === 0 ? 0 : calls % items.length;
+        return [...items.slice(k), ...items.slice(0, k)];
+    };
+}
+
+/** Places every song at gap 0 until the game ends. */
+function playToTheEnd(room: Room, playerId: string): void {
+    while (room.phase !== 'ended') {
+        if (room.phase === 'reveal') {
+            room.next();
+        } else {
+            room.guess(playerId, { mode: 'timeline', gap: 0 });
+        }
+    }
+}
+
+function startingSongOf(room: Room): RevealedTrack {
+    const game = room.toState().game;
+    if (game.mode !== 'timeline') throw new Error('Not a Timeline room.');
+    return game.startingSong;
+}
+
+function rowYears(state: RoomState): number[] {
+    return state.game.mode === 'timeline' ? state.game.row.map((song) => song.releaseYear) : [];
+}

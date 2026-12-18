@@ -59,6 +59,7 @@ export class RoomsService implements OnModuleInit, OnModuleDestroy {
         return this.rooms.get(normalizeCode(code))?.room;
     }
 
+    /** Creates a room hosted by the socket. Throws PLAYLIST_TOO_SHORT, registering nothing, when the playlist is too short for the mode. */
     createRoom(playlist: Playlist, hostSocketId: string, settings: GameSettings = DEFAULT_GAME_SETTINGS): Room {
         const room = new Room(this.generateCode(), playlist, settings);
         this.rooms.set(room.code, { room, hostSocketId: null, lastActivity: Date.now() });
