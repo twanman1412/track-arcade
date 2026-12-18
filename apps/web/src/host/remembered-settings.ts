@@ -3,31 +3,53 @@ import { readJson, writeJson } from '../lib/storage';
 
 const KEY = 'track-arcade:settings';
 
-// Shim until settings are remembered per mode: only Higher or Lower settings are stored, in the old
-// `{ targetScore, startingYear }` shape.
+/** What is stored: the last mode used, and the last settings of each mode. Read as `unknown`, since storage may hold anything. */
+interface Remembered {
+    readonly mode: unknown;
+    readonly byMode: Readonly<Record<string, unknown>>;
+}
 
 /**
  * The game settings this host device last used, or null when none are stored
  * or the stored ones fail `isValidGameSettings` at `now`. Never throws.
  */
 export function readRememberedSettings(now: Date = new Date()): GameSettings | null {
-    return rememberedSettingsFor('higher-or-lower', now);
+    const { mode } = readRemembered();
+    if (typeof mode !== 'string') return null;
+
+    return rememberedSettingsFor(mode as GameModeId, now);
 }
 
 /** The settings this host device last used for `mode`, or null when none pass `isValidGameSettings` at `now`. Never throws. */
 export function rememberedSettingsFor(mode: GameModeId, now: Date = new Date()): GameSettings | null {
-    if (mode !== 'higher-or-lower') return null;
+    const settings = readRemembered().byMode[mode];
+    if (!isValidGameSettings(settings, now) || settings.mode !== mode) return null;
 
-    const value = readJson<unknown>(localStorage, KEY);
-    if (typeof value !== 'object' || value === null) return null;
-
-    const settings: unknown = { ...value, mode };
-    return isValidGameSettings(settings, now) ? pickGameSettings(settings) : null;
+    return pickGameSettings(settings);
 }
 
-/** Remembers the game settings on this host device. Never throws. */
+/** Remembers the game settings on this host device, keeping the last settings of the other modes. Never throws. */
 export function rememberSettings(settings: GameSettings): void {
-    if (settings.mode !== 'higher-or-lower') return;
+    const { byMode } = readRemembered();
 
-    writeJson(localStorage, KEY, { targetScore: settings.targetScore, startingYear: settings.startingYear });
+    writeJson(localStorage, KEY, {
+        mode: settings.mode,
+        byMode: { ...byMode, [settings.mode]: pickGameSettings(settings) },
+    });
+}
+
+/** The stored value, reading the shape from before game modes, `{ targetScore, startingYear }`, as Higher or Lower. */
+function readRemembered(): Remembered {
+    const value = readJson<unknown>(localStorage, KEY);
+    if (!isObject(value)) return { mode: null, byMode: {} };
+
+    if (!('byMode' in value)) {
+        return { mode: 'higher-or-lower', byMode: { 'higher-or-lower': { ...value, mode: 'higher-or-lower' } } };
+    }
+
+    return { mode: value['mode'], byMode: isObject(value['byMode']) ? value['byMode'] : {} };
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
