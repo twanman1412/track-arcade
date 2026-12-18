@@ -13,9 +13,9 @@ describe('remembered settings', () => {
     });
 
     it('reads back the settings it remembered', () => {
-        rememberSettings({ targetScore: 8, startingYear: 1995 });
+        rememberSettings({ mode: 'higher-or-lower', targetScore: 8, startingYear: 1995 });
 
-        expect(readRememberedSettings(NOW)).toEqual({ targetScore: 8, startingYear: 1995 });
+        expect(readRememberedSettings(NOW)).toEqual({ mode: 'higher-or-lower', targetScore: 8, startingYear: 1995 });
     });
 
     it('gives null when nothing is remembered', () => {
@@ -43,7 +43,7 @@ describe('remembered settings', () => {
     it('keeps only the target score and the starting year', () => {
         localStorage.setItem(KEY, JSON.stringify({ targetScore: 8, startingYear: 1995, extra: true }));
 
-        expect(readRememberedSettings(NOW)).toEqual({ targetScore: 8, startingYear: 1995 });
+        expect(readRememberedSettings(NOW)).toEqual({ mode: 'higher-or-lower', targetScore: 8, startingYear: 1995 });
     });
 
     it('does not throw when storage is unavailable', () => {
@@ -54,7 +54,7 @@ describe('remembered settings', () => {
             throw new Error('blocked');
         });
 
-        expect(() => rememberSettings({ targetScore: 8, startingYear: 1995 })).not.toThrow();
+        expect(() => rememberSettings({ mode: 'higher-or-lower', targetScore: 8, startingYear: 1995 })).not.toThrow();
         expect(readRememberedSettings(NOW)).toBeNull();
     });
 });

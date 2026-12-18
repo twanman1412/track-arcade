@@ -15,8 +15,10 @@ interface HostStageProps {
 /** The TV view while a game is running. */
 export function HostStage({ state, onNext, onSelectPlayer }: HostStageProps) {
     const nameOf = (id: string | null) => state.players.find((p) => p.id === id)?.nickname ?? '…';
-    const result = state.phase === 'reveal' ? state.lastResult : null;
-    const shownYear = result ? result.previousYear : state.comparisonYear;
+    // Shim until the stage shows the mode's own view: Higher or Lower only.
+    const result = state.phase === 'reveal' && state.lastResult?.mode === 'higher-or-lower' ? state.lastResult : null;
+    const comparisonYear = state.game.mode === 'higher-or-lower' ? state.game.comparisonYear : null;
+    const shownYear = result ? result.previousYear : comparisonYear;
 
     return (
         <div className={styles.stage}>
@@ -28,7 +30,7 @@ export function HostStage({ state, onNext, onSelectPlayer }: HostStageProps) {
                     {result ? (
                         <>
                             {nameOf(result.playerId)} guessed{' '}
-                            <span className={styles[result.guess]}>{result.guess}</span>
+                            <span className={styles[result.guess.side]}>{result.guess.side}</span>
                         </>
                     ) : (
                         <>

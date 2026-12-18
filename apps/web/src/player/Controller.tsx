@@ -1,4 +1,4 @@
-import { Guess, RoomState } from '@track-arcade/contracts';
+import { Guess, RoomState, Side } from '@track-arcade/contracts';
 import { useEffect, useState } from 'react';
 import { Button } from '../ui/Button';
 import ui from '../ui/ui.module.css';
@@ -16,7 +16,7 @@ interface ControllerProps {
 export function Controller({ state, playerId, onGuess, onNext, onLeave }: ControllerProps) {
     const me = state.players.find((p) => p.id === playerId);
     const nameOf = (id: string | null) => state.players.find((p) => p.id === id)?.nickname ?? '…';
-    const [pending, setPending] = useState<Guess | 'next' | null>(null);
+    const [pending, setPending] = useState<Side | 'next' | null>(null);
     const [error, setError] = useState<string | null>(null);
 
     // A new turn or phase clears any pending action.
@@ -25,7 +25,7 @@ export function Controller({ state, playerId, onGuess, onNext, onLeave }: Contro
         setError(null);
     }, [state.phase, state.turnNumber]);
 
-    async function act(kind: Guess | 'next', action: () => Promise<void>) {
+    async function act(kind: Side | 'next', action: () => Promise<void>) {
         setPending(kind);
         setError(null);
         try {
@@ -37,7 +37,9 @@ export function Controller({ state, playerId, onGuess, onNext, onLeave }: Contro
     }
 
     const myTurn = state.phase === 'guessing' && state.activePlayerId === playerId;
-    const result = state.lastResult;
+    // Shim until the phone shows the mode's own view: Higher or Lower only.
+    const result = state.lastResult?.mode === 'higher-or-lower' ? state.lastResult : null;
+    const comparisonYear = state.game.mode === 'higher-or-lower' ? state.game.comparisonYear : null;
 
     return (
         <div className={styles.controller}>
@@ -59,8 +61,8 @@ export function Controller({ state, playerId, onGuess, onNext, onLeave }: Contro
                         <p className={ui.muted}>Waiting for the host to start the game.</p>
                         <p className={ui.muted}>
                             First to {state.settings.targetScore}{' '}
-                            {state.settings.targetScore === 1 ? 'point' : 'points'} · starts at{' '}
-                            {state.settings.startingYear}
+                            {state.settings.targetScore === 1 ? 'point' : 'points'}
+                            {state.settings.mode === 'higher-or-lower' && ` · starts at ${state.settings.startingYear}`}
                         </p>
                         <p className={ui.muted}>
                             {state.players.length} {state.players.length === 1 ? 'player' : 'players'} joined
@@ -72,7 +74,7 @@ export function Controller({ state, playerId, onGuess, onNext, onLeave }: Contro
                     <div className={styles.message}>
                         <p className={ui.label}>Song {state.turnNumber}</p>
                         <h2>{nameOf(state.activePlayerId)} is guessing</h2>
-                        <p className={ui.muted}>Before or after {state.comparisonYear}?</p>
+                        <p className={ui.muted}>Before or after {comparisonYear}?</p>
                     </div>
                 )}
 
@@ -80,7 +82,7 @@ export function Controller({ state, playerId, onGuess, onNext, onLeave }: Contro
                     <div className={styles.yourTurn}>
                         <h2>Your turn!</h2>
                         <p className={ui.muted}>Was this song released before or after…</p>
-                        <p className={styles.year}>{state.comparisonYear}</p>
+                        <p className={styles.year}>{comparisonYear}</p>
                     </div>
                 )}
 
@@ -93,7 +95,7 @@ export function Controller({ state, playerId, onGuess, onNext, onLeave }: Contro
                             {result.correct ? 'Correct' : 'Wrong'}
                         </p>
                         <p>
-                            {result.playerId === playerId ? 'You' : nameOf(result.playerId)} guessed {result.guess}{' '}
+                            {result.playerId === playerId ? 'You' : nameOf(result.playerId)} guessed {result.guess.side}{' '}
                             {result.previousYear}.
                         </p>
                         <p className={ui.muted}>
@@ -124,16 +126,16 @@ export function Controller({ state, playerId, onGuess, onNext, onLeave }: Contro
                 )}
                 {myTurn && (
                     <div className={styles.duel}>
-                        {(['before', 'after'] as const).map((guess) => (
+                        {(['before', 'after'] as const).map((side) => (
                             <button
-                                key={guess}
+                                key={side}
                                 type="button"
-                                className={`${styles.duelButton} ${styles[guess]} ${pending === guess ? styles.chosen : ''}`}
+                                className={`${styles.duelButton} ${styles[side]} ${pending === side ? styles.chosen : ''}`}
                                 disabled={pending !== null}
-                                onClick={() => void act(guess, () => onGuess(guess))}
+                                onClick={() => void act(side, () => onGuess({ mode: 'higher-or-lower', side }))}
                             >
-                                <span className={styles.duelLabel}>{guess}</span>
-                                <span className={styles.duelYear}>{state.comparisonYear}</span>
+                                <span className={styles.duelLabel}>{side}</span>
+                                <span className={styles.duelYear}>{comparisonYear}</span>
                             </button>
                         ))}
                     </div>

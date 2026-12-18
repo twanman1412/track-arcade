@@ -1,4 +1,9 @@
-import { GAME_SETTINGS_LIMITS, GameSettings, isValidGameSettings } from '@track-arcade/contracts';
+import {
+    DEFAULT_SETTINGS_BY_MODE,
+    GAME_SETTINGS_LIMITS,
+    GameSettings,
+    isValidGameSettings,
+} from '@track-arcade/contracts';
 import { useId, useState } from 'react';
 import ui from '../ui/ui.module.css';
 import styles from './GameSettingsForm.module.css';
@@ -6,8 +11,10 @@ import styles from './GameSettingsForm.module.css';
 interface GameSettingsFormProps {
     /** The room's current settings. New values replace whatever the host is typing, except echoes of its own changes. */
     settings: GameSettings;
+    /** The songs in the room's playlist: a mode that needs more is disabled. */
+    trackCount: number;
     disabled?: boolean;
-    /** Called with both fields whenever the host's input forms valid settings. */
+    /** Called with the whole settings whenever the host's input forms valid settings. */
     onChange: (settings: GameSettings) => void;
 }
 
@@ -17,11 +24,18 @@ interface Draft {
 }
 
 function draftOf(settings: GameSettings): Draft {
-    return { targetScore: String(settings.targetScore), startingYear: String(settings.startingYear) };
+    return { targetScore: String(settings.targetScore), startingYear: String(startingYearOf(settings)) };
+}
+
+// Shim until the form has a mode picker: it edits Higher or Lower settings only.
+function startingYearOf(settings: GameSettings): number {
+    return settings.mode === 'higher-or-lower'
+        ? settings.startingYear
+        : DEFAULT_SETTINGS_BY_MODE['higher-or-lower'].startingYear;
 }
 
 function sameSettings(a: GameSettings, b: GameSettings): boolean {
-    return a.targetScore === b.targetScore && a.startingYear === b.startingYear;
+    return a.mode === b.mode && a.targetScore === b.targetScore && startingYearOf(a) === startingYearOf(b);
 }
 
 function numberOf(text: string): number {
@@ -65,7 +79,11 @@ export function GameSettingsForm({ settings, disabled, onChange }: GameSettingsF
     function update(next: Draft): void {
         setDraft(next);
 
-        const candidate = { targetScore: numberOf(next.targetScore), startingYear: numberOf(next.startingYear) };
+        const candidate = {
+            mode: 'higher-or-lower',
+            targetScore: numberOf(next.targetScore),
+            startingYear: numberOf(next.startingYear),
+        };
         if (isValidGameSettings(candidate, new Date())) {
             setSent((pending) => [...pending, candidate]);
             onChange(candidate);

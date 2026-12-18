@@ -4,6 +4,7 @@
 import { ClientConfig, CreateRoomRequest, GameSettings, RoomState } from '@track-arcade/contracts';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { mockSocket } from '../../test/fake-socket';
+import { roomStateFixture } from '../../test/room-state';
 import { HostPage } from './HostPage';
 
 jest.mock('socket.io-client', () => ({ io: () => mockSocket }));
@@ -12,24 +13,15 @@ const SETTINGS_KEY = 'track-arcade:settings';
 
 const config: ClientConfig = { spotifyClientId: '', publicUrl: 'http://192.168.1.2:3000', demoMode: true };
 
-const lobby: RoomState = {
-    code: 'ABCD',
-    phase: 'lobby',
+const lobby = roomStateFixture({
     playlist: { name: 'Demo', imageUrl: null, trackCount: 20 },
     players: [
         { id: 'sam-id', nickname: 'Sam', score: 0, connected: true },
         { id: 'lea-id', nickname: 'Lea', score: 0, connected: true },
     ],
-    hostConnected: true,
-    settings: { targetScore: 7, startingYear: 1985 },
-    comparisonYear: 1985,
-    turnNumber: 0,
-    activePlayerId: null,
-    nextPlayerId: null,
-    currentTrack: null,
-    lastResult: null,
-    winnerIds: [],
-};
+    settings: { mode: 'higher-or-lower', targetScore: 7, startingYear: 1985 },
+    game: { mode: 'higher-or-lower', comparisonYear: 1985 },
+});
 
 const guessing: RoomState = {
     ...lobby,
@@ -87,7 +79,7 @@ describe('creating a room', () => {
 
         const sent = await createRoom();
 
-        expect(sent.settings).toEqual({ targetScore: 8, startingYear: 1995 });
+        expect(sent.settings).toEqual({ mode: 'higher-or-lower', targetScore: 8, startingYear: 1995 });
     });
 
     it('sends no settings when none are remembered', async () => {
@@ -122,7 +114,9 @@ describe.each<[string, RoomState]>([
         const beforeAck = remembered();
         await mockSocket.answer('host:settings', { ok: true, data: undefined });
 
-        expect(mockSocket.sent('host:settings')).toEqual<GameSettings[]>([{ targetScore: 5, startingYear: 1985 }]);
+        expect(mockSocket.sent('host:settings')).toEqual<GameSettings[]>([
+            { mode: 'higher-or-lower', targetScore: 5, startingYear: 1985 },
+        ]);
         expect(beforeAck).toEqual({ targetScore: 8, startingYear: 1995 });
         expect(remembered()).toEqual({ targetScore: 5, startingYear: 1985 });
     });

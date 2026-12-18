@@ -1,7 +1,8 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { DEFAULT_GAME_SETTINGS, GameSettings } from '@track-arcade/contracts';
 import { randomInt } from 'node:crypto';
-import { GameError, Player, Playlist, Room } from '../game/room';
+import { GameError, Playlist } from '../game/game-mode';
+import { Player, Room } from '../game/room';
 
 export const RECONNECT_GRACE_MS = 60_000;
 export const ROOM_IDLE_TIMEOUT_MS = 30 * 60_000;

@@ -15,7 +15,9 @@ export type ErrorCode =
     | 'PLAYLIST_EMPTY'
     | 'SPOTIFY_AUTH'
     | 'INVALID_SETTINGS'
-    | 'PLAYER_NOT_FOUND';
+    | 'PLAYER_NOT_FOUND'
+    /** The playlist has too few songs for the chosen game mode (Timeline needs 2). */
+    | 'PLAYLIST_TOO_SHORT';
 
 export type Ack<T = void> = { ok: true; data: T } | { ok: false; error: ErrorCode; message: string };
 
@@ -34,7 +36,10 @@ export interface CreateRoomRequest {
     playlistId: string;
     /** Host's Spotify access token. Used once by the server to read the playlist; never stored. */
     accessToken: string;
-    /** The room's game settings. When missing, the room starts with `DEFAULT_GAME_SETTINGS`. */
+    /**
+     * The room's game settings, in any mode. When missing, the room starts with `DEFAULT_GAME_SETTINGS`.
+     * Acks `PLAYLIST_TOO_SHORT` when the playlist is too short for the mode.
+     */
     settings?: GameSettings;
 }
 
@@ -43,13 +48,20 @@ export interface ClientToServerEvents {
     'host:resume': (req: HostSession, ack: (res: Ack) => void) => void;
     'host:start': (ack: (res: Ack) => void) => void;
     'host:restart': (ack: (res: Ack) => void) => void;
-    /** Replace both game settings. Allowed in the lobby and on game over. */
+    /**
+     * Replaces the game settings, the mode included. Allowed in the lobby and on game over.
+     * Checks `NOT_HOST`, `INVALID_SETTINGS`, `WRONG_PHASE`, then `PLAYLIST_TOO_SHORT`.
+     */
     'host:settings': (req: GameSettings, ack: (res: Ack) => void) => void;
     /** Remove a player from the host's room, in any phase. */
     'host:remove-player': (req: { playerId: string }, ack: (res: Ack) => void) => void;
     'player:join': (req: { code: string; nickname: string }, ack: (res: Ack<PlayerSession>) => void) => void;
     'player:resume': (req: { code: string; playerToken: string }, ack: (res: Ack<PlayerSession>) => void) => void;
     'player:leave': (ack: (res: Ack) => void) => void;
+    /**
+     * The active player's guess, in the game's mode. Checks the body and a known `mode` (`INVALID_INPUT`),
+     * then `NOT_A_PLAYER`, `WRONG_PHASE`, `NOT_YOUR_TURN`, then the guess against the game (`INVALID_INPUT`).
+     */
     'player:guess': (req: { guess: Guess }, ack: (res: Ack) => void) => void;
     /** Advance from reveal to the next turn. Allowed for the host and for the next player. */
     'turn:next': (ack: (res: Ack) => void) => void;

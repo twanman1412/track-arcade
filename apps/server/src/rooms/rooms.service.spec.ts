@@ -187,8 +187,12 @@ describe('RoomsService', () => {
     });
 
     it('creates a room with the given settings', () => {
-        const room = service.createRoom(playlist, 'host', { targetScore: 5, startingYear: 1995 });
+        const room = service.createRoom(playlist, 'host', {
+            mode: 'higher-or-lower',
+            targetScore: 5,
+            startingYear: 1995,
+        });
 
-        expect(room.settings).toEqual({ targetScore: 5, startingYear: 1995 });
+        expect(room.settings).toEqual({ mode: 'higher-or-lower', targetScore: 5, startingYear: 1995 });
     });
 });

@@ -79,7 +79,12 @@ export function HostLobby({
                 </div>
                 <div className={styles.settingsPanel}>
                     <p className={ui.label}>Game settings</p>
-                    <GameSettingsForm settings={state.settings} disabled={starting} onChange={onSettingsChange} />
+                    <GameSettingsForm
+                        settings={state.settings}
+                        trackCount={state.playlist.trackCount}
+                        disabled={starting}
+                        onChange={onSettingsChange}
+                    />
                 </div>
                 <Button size="large" disabled={state.players.length === 0 || starting} onClick={onStart}>
                     Start game

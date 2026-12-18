@@ -107,7 +107,9 @@ describe('GameGateway (integration)', () => {
         expect(guessing.activePlayerId).toBe(aliceSession.playerId);
         expect(guessing.currentTrack).not.toHaveProperty('releaseYear');
 
-        expect(await call(alice, 'player:guess', { guess: 'before' })).toMatchObject({ ok: true });
+        expect(await call(alice, 'player:guess', { guess: { mode: 'higher-or-lower', side: 'before' } })).toMatchObject(
+            { ok: true },
+        );
         const reveal = await until(host, (s) => s.phase === 'reveal');
         expect(reveal.lastResult?.track.releaseYear).toEqual(expect.any(Number));
         expect(reveal.nextPlayerId).toBe(bobSession.playerId);
@@ -120,7 +122,7 @@ describe('GameGateway (integration)', () => {
         const { host, bob, aliceSession } = await setUpGame();
         await call(host, 'host:start');
         const res = await call(bob, 'player:guess', {
-            guess: 'before',
+            guess: { mode: 'higher-or-lower', side: 'before' },
             playerId: aliceSession.playerId,
             nickname: 'Alice',
         });
@@ -135,7 +137,7 @@ describe('GameGateway (integration)', () => {
     it('only lets the next player or the host advance from the reveal', async () => {
         const { host, alice } = await setUpGame();
         await call(host, 'host:start');
-        await call(alice, 'player:guess', { guess: 'after' });
+        await call(alice, 'player:guess', { guess: { mode: 'higher-or-lower', side: 'after' } });
         expect(await call(alice, 'turn:next')).toMatchObject({ ok: false, error: 'NOT_YOUR_TURN' });
         expect(await call(host, 'turn:next')).toMatchObject({ ok: true });
     });
@@ -183,16 +185,16 @@ describe('GameGateway (integration)', () => {
             const state = await until(host, (s) => s.players.length === 2);
 
             expect(state.settings).toEqual(DEFAULT_GAME_SETTINGS);
-            expect(state.comparisonYear).toBe(2000);
+            expect(state.game).toEqual({ mode: 'higher-or-lower', comparisonYear: 2000 });
         });
 
         it('creates a room with the given settings', async () => {
-            const { host } = await setUpGame({ targetScore: 5, startingYear: 1995 });
+            const { host } = await setUpGame({ mode: 'higher-or-lower', targetScore: 5, startingYear: 1995 });
 
             const state = await until(host, (s) => s.players.length === 2);
 
-            expect(state.settings).toEqual({ targetScore: 5, startingYear: 1995 });
-            expect(state.comparisonYear).toBe(1995);
+            expect(state.settings).toEqual({ mode: 'higher-or-lower', targetScore: 5, startingYear: 1995 });
+            expect(state.game).toEqual({ mode: 'higher-or-lower', comparisonYear: 1995 });
         });
 
         it('rejects creating a room with invalid settings before loading the playlist', async () => {
@@ -202,7 +204,7 @@ describe('GameGateway (integration)', () => {
             const res = await call(host, 'host:create', {
                 playlistId: '37i9dQZF1DXcBWIGoYBM5M',
                 accessToken: 'spotify-token',
-                settings: { targetScore: 0, startingYear: 1995 },
+                settings: { mode: 'higher-or-lower', targetScore: 0, startingYear: 1995 },
             });
 
             expect(res).toMatchObject({ ok: false, error: 'INVALID_SETTINGS' });
@@ -214,37 +216,41 @@ describe('GameGateway (integration)', () => {
         it('sends changed settings in the lobby to every socket in the room', async () => {
             const { host, alice, bob } = await setUpGame();
 
-            const res = await call(host, 'host:settings', { targetScore: 7, startingYear: 1985 });
+            const res = await call(host, 'host:settings', {
+                mode: 'higher-or-lower',
+                targetScore: 7,
+                startingYear: 1985,
+            });
 
             expect(res).toEqual({ ok: true });
             for (const socket of [host, alice, bob]) {
                 const state = await until(socket, (s) => s.settings.targetScore === 7);
-                expect(state.settings).toEqual({ targetScore: 7, startingYear: 1985 });
-                expect(state.comparisonYear).toBe(1985);
+                expect(state.settings).toEqual({ mode: 'higher-or-lower', targetScore: 7, startingYear: 1985 });
+                expect(state.game).toEqual({ mode: 'higher-or-lower', comparisonYear: 1985 });
             }
         });
 
         it('judges the first guess against the changed starting year', async () => {
             const { host, alice } = await setUpGame();
-            await call(host, 'host:settings', { targetScore: 10, startingYear: 1985 });
+            await call(host, 'host:settings', { mode: 'higher-or-lower', targetScore: 10, startingYear: 1985 });
             await call(host, 'host:start');
             await until(alice, (s) => s.phase === 'guessing');
 
-            await call(alice, 'player:guess', { guess: 'after' });
+            await call(alice, 'player:guess', { guess: { mode: 'higher-or-lower', side: 'after' } });
 
             const reveal = await until(host, (s) => s.phase === 'reveal');
             const result = reveal.lastResult;
-            expect(result?.previousYear).toBe(1985);
+            expect(result).toMatchObject({ mode: 'higher-or-lower', previousYear: 1985 });
             expect(result?.correct).toBe((result?.track.releaseYear ?? 0) >= 1985);
         });
 
         it('ends the game on the first correct guess with a target of 1', async () => {
             const { host, alice, aliceSession } = await setUpGame();
-            await call(host, 'host:settings', { targetScore: 1, startingYear: 1900 });
+            await call(host, 'host:settings', { mode: 'higher-or-lower', targetScore: 1, startingYear: 1900 });
             await call(host, 'host:start');
             await until(alice, (s) => s.phase === 'guessing');
 
-            await call(alice, 'player:guess', { guess: 'after' });
+            await call(alice, 'player:guess', { guess: { mode: 'higher-or-lower', side: 'after' } });
 
             const ended = await until(host, (s) => s.phase === 'ended');
             expect(ended.winnerIds).toEqual([aliceSession.playerId]);
@@ -254,10 +260,10 @@ describe('GameGateway (integration)', () => {
             const { host } = await setUpGame();
             const thisYear = new Date().getFullYear();
             const valid: GameSettings[] = [
-                { targetScore: 1, startingYear: 2000 },
-                { targetScore: 50, startingYear: 2000 },
-                { targetScore: 10, startingYear: 1900 },
-                { targetScore: 10, startingYear: thisYear },
+                { mode: 'higher-or-lower', targetScore: 1, startingYear: 2000 },
+                { mode: 'higher-or-lower', targetScore: 50, startingYear: 2000 },
+                { mode: 'higher-or-lower', targetScore: 10, startingYear: 1900 },
+                { mode: 'higher-or-lower', targetScore: 10, startingYear: thisYear },
             ];
 
             for (const settings of valid) {
@@ -268,6 +274,8 @@ describe('GameGateway (integration)', () => {
                             host,
                             (s) =>
                                 s.settings.targetScore === settings.targetScore &&
+                                s.settings.mode === 'higher-or-lower' &&
+                                settings.mode === 'higher-or-lower' &&
                                 s.settings.startingYear === settings.startingYear,
                         )
                     ).settings,
@@ -279,16 +287,16 @@ describe('GameGateway (integration)', () => {
             const { host, alice } = await setUpGame();
             const thisYear = new Date().getFullYear();
             const invalid: unknown[] = [
-                { targetScore: 0, startingYear: 2000 },
-                { targetScore: 51, startingYear: 2000 },
-                { targetScore: -1, startingYear: 2000 },
-                { targetScore: 10.5, startingYear: 2000 },
-                { targetScore: '10', startingYear: 2000 },
+                { mode: 'higher-or-lower', targetScore: 0, startingYear: 2000 },
+                { mode: 'higher-or-lower', targetScore: 51, startingYear: 2000 },
+                { mode: 'higher-or-lower', targetScore: -1, startingYear: 2000 },
+                { mode: 'higher-or-lower', targetScore: 10.5, startingYear: 2000 },
+                { mode: 'higher-or-lower', targetScore: '10', startingYear: 2000 },
                 { startingYear: 2000 },
-                { targetScore: 10, startingYear: 1899 },
-                { targetScore: 10, startingYear: thisYear + 1 },
-                { targetScore: 10, startingYear: 1999.5 },
-                { targetScore: 10 },
+                { mode: 'higher-or-lower', targetScore: 10, startingYear: 1899 },
+                { mode: 'higher-or-lower', targetScore: 10, startingYear: thisYear + 1 },
+                { mode: 'higher-or-lower', targetScore: 10, startingYear: 1999.5 },
+                { mode: 'higher-or-lower', targetScore: 10 },
                 null,
             ];
 
@@ -309,10 +317,18 @@ describe('GameGateway (integration)', () => {
             await call(host, 'host:start');
             await until(host, (s) => s.phase === 'guessing');
 
-            const duringGuessing = await call(host, 'host:settings', { targetScore: 3, startingYear: 1970 });
-            await call(alice, 'player:guess', { guess: 'after' });
+            const duringGuessing = await call(host, 'host:settings', {
+                mode: 'higher-or-lower',
+                targetScore: 3,
+                startingYear: 1970,
+            });
+            await call(alice, 'player:guess', { guess: { mode: 'higher-or-lower', side: 'after' } });
             await until(host, (s) => s.phase === 'reveal');
-            const duringReveal = await call(host, 'host:settings', { targetScore: 3, startingYear: 1970 });
+            const duringReveal = await call(host, 'host:settings', {
+                mode: 'higher-or-lower',
+                targetScore: 3,
+                startingYear: 1970,
+            });
 
             expect(duringGuessing).toMatchObject({ ok: false, error: 'WRONG_PHASE' });
             expect(duringReveal).toMatchObject({ ok: false, error: 'WRONG_PHASE' });
@@ -320,13 +336,21 @@ describe('GameGateway (integration)', () => {
         });
 
         it('changes the settings on game over for the next game', async () => {
-            const { host, alice, aliceSession } = await setUpGame({ targetScore: 1, startingYear: 1900 });
+            const { host, alice, aliceSession } = await setUpGame({
+                mode: 'higher-or-lower',
+                targetScore: 1,
+                startingYear: 1900,
+            });
             await call(host, 'host:start');
             await until(alice, (s) => s.phase === 'guessing');
-            await call(alice, 'player:guess', { guess: 'after' });
+            await call(alice, 'player:guess', { guess: { mode: 'higher-or-lower', side: 'after' } });
             const ended = await until(host, (s) => s.phase === 'ended');
 
-            const res = await call(host, 'host:settings', { targetScore: 3, startingYear: 1970 });
+            const res = await call(host, 'host:settings', {
+                mode: 'higher-or-lower',
+                targetScore: 3,
+                startingYear: 1970,
+            });
 
             expect(res).toEqual({ ok: true });
             const changed = await until(host, (s) => s.settings.targetScore === 3);
@@ -336,14 +360,18 @@ describe('GameGateway (integration)', () => {
 
             await call(host, 'host:restart');
             const restarted = await until(host, (s) => s.phase !== 'ended');
-            expect(restarted.settings).toEqual({ targetScore: 3, startingYear: 1970 });
-            expect(restarted.comparisonYear).toBe(1970);
+            expect(restarted.settings).toEqual({ mode: 'higher-or-lower', targetScore: 3, startingYear: 1970 });
+            expect(restarted.game).toEqual({ mode: 'higher-or-lower', comparisonYear: 1970 });
         });
 
         it('only lets the host change the settings', async () => {
             const { alice } = await setUpGame();
 
-            const res = await call(alice, 'host:settings', { targetScore: 3, startingYear: 1970 });
+            const res = await call(alice, 'host:settings', {
+                mode: 'higher-or-lower',
+                targetScore: 3,
+                startingYear: 1970,
+            });
 
             expect(res).toMatchObject({ ok: false, error: 'NOT_HOST' });
         });
@@ -380,7 +408,7 @@ describe('GameGateway (integration)', () => {
 
             await call(host, 'host:start');
             await until(alice, (s) => s.phase === 'guessing');
-            await call(alice, 'player:guess', { guess: 'after' });
+            await call(alice, 'player:guess', { guess: { mode: 'higher-or-lower', side: 'after' } });
             await until(host, (s) => s.phase === 'reveal' && s.nextPlayerId === bobSession.playerId);
 
             await call(host, 'host:remove-player', { playerId: bobSession.playerId });
@@ -416,10 +444,14 @@ describe('GameGateway (integration)', () => {
         });
 
         it('takes a removed winner out of the winners on game over', async () => {
-            const { host, alice, aliceSession } = await setUpGame({ targetScore: 1, startingYear: 1900 });
+            const { host, alice, aliceSession } = await setUpGame({
+                mode: 'higher-or-lower',
+                targetScore: 1,
+                startingYear: 1900,
+            });
             await call(host, 'host:start');
             await until(alice, (s) => s.phase === 'guessing');
-            await call(alice, 'player:guess', { guess: 'after' });
+            await call(alice, 'player:guess', { guess: { mode: 'higher-or-lower', side: 'after' } });
             await until(host, (s) => s.phase === 'ended' && s.winnerIds.length === 1);
 
             await call(host, 'host:remove-player', { playerId: aliceSession.playerId });
@@ -435,7 +467,7 @@ describe('GameGateway (integration)', () => {
             await call(host, 'host:remove-player', { playerId: aliceSession.playerId });
             await until(bob, (s) => s.players.length === 1);
             const statesAtRemoval = alice.states.length;
-            await call(host, 'host:settings', { targetScore: 4, startingYear: 1990 });
+            await call(host, 'host:settings', { mode: 'higher-or-lower', targetScore: 4, startingYear: 1990 });
             await until(bob, (s) => s.settings.targetScore === 4);
 
             expect(alice.removals).toEqual(['The host removed you from the game.']);
@@ -455,10 +487,14 @@ describe('GameGateway (integration)', () => {
         });
 
         it('lets a removed player join again with the same nickname at 0 points', async () => {
-            const { host, alice, code, aliceSession } = await setUpGame({ targetScore: 5, startingYear: 1900 });
+            const { host, alice, code, aliceSession } = await setUpGame({
+                mode: 'higher-or-lower',
+                targetScore: 5,
+                startingYear: 1900,
+            });
             await call(host, 'host:start');
             await until(alice, (s) => s.phase === 'guessing');
-            await call(alice, 'player:guess', { guess: 'after' });
+            await call(alice, 'player:guess', { guess: { mode: 'higher-or-lower', side: 'after' } });
             await until(host, (s) => s.players.some((p) => p.id === aliceSession.playerId && p.score === 1));
             await call(host, 'host:remove-player', { playerId: aliceSession.playerId });
 

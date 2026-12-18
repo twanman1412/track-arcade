@@ -20,7 +20,7 @@ import {
 } from '@track-arcade/contracts';
 import { Server, Socket } from 'socket.io';
 import { APP_CONFIG, AppConfig } from '../config/app-config';
-import { GameError, Playlist } from '../game/room';
+import { GameError, Playlist } from '../game/game-mode';
 import { RoomsService } from '../rooms/rooms.service';
 import { DEMO_PLAYLIST } from '../spotify/demo-playlist';
 import { SpotifyService } from '../spotify/spotify.service';
@@ -170,12 +170,16 @@ export class GameGateway implements OnGatewayInit, OnGatewayDisconnect {
     @SubscribeMessage('player:guess')
     guess(@ConnectedSocket() client: GameSocket, @MessageBody() body: unknown): Promise<Ack> {
         return this.handle(() => {
-            const guess = stringField(body, 'guess');
-            if (guess !== 'before' && guess !== 'after') {
+            const guess = fieldOf(body, 'guess');
+            if (typeof guess !== 'object' || guess === null) {
+                throw new GameError('INVALID_INPUT', 'Missing or invalid "guess".');
+            }
+            const { mode, side } = guess as Record<string, unknown>;
+            if (mode !== 'higher-or-lower' || (side !== 'before' && side !== 'after')) {
                 throw new GameError('INVALID_INPUT', 'Guess must be "before" or "after".');
             }
             const { room, player } = this.rooms.requirePlayer(client.id);
-            room.guess(player.id, guess);
+            room.guess(player.id, { mode, side });
             this.broadcast(room.code);
         });
     }

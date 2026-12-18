@@ -1,5 +1,6 @@
 import { DEFAULT_GAME_SETTINGS, GameSettings, RevealedTrack } from '@track-arcade/contracts';
-import { Room, Shuffle } from './room';
+import { Shuffle } from './game-mode';
+import { Room } from './room';
 
 const noShuffle: Shuffle = (items) => [...items];
 
@@ -53,7 +54,7 @@ describe('Room', () => {
             const state = room.toState();
             expect(state.phase).toBe('guessing');
             expect(state.activePlayerId).toBe(a.id);
-            expect(state.comparisonYear).toBe(2000);
+            expect(state.game).toEqual({ mode: 'higher-or-lower', comparisonYear: 2000 });
             expect(state.currentTrack?.name).toBe('Song 1990');
             expect(state.turnNumber).toBe(1);
         });
@@ -75,13 +76,13 @@ describe('Room', () => {
             const b = room.addPlayer('B');
             room.start();
 
-            room.guess(a.id, 'before');
+            room.guess(a.id, { mode: 'higher-or-lower', side: 'before' });
             let state = room.toState();
             expect(state.phase).toBe('reveal');
             expect(state.lastResult).toMatchObject({ playerId: a.id, correct: true, previousYear: 2000 });
             expect(state.lastResult?.track.releaseYear).toBe(1990);
             expect(state.players[0].score).toBe(1);
-            expect(state.comparisonYear).toBe(1990);
+            expect(state.game).toEqual({ mode: 'higher-or-lower', comparisonYear: 1990 });
             expect(state.nextPlayerId).toBe(b.id);
 
             room.next();
@@ -96,7 +97,7 @@ describe('Room', () => {
             const room = makeRoom([1990, 2010]);
             const a = room.addPlayer('A');
             room.start();
-            room.guess(a.id, 'after');
+            room.guess(a.id, { mode: 'higher-or-lower', side: 'after' });
             expect(room.toState().lastResult?.correct).toBe(false);
             expect(room.toState().players[0].score).toBe(0);
         });
@@ -106,15 +107,19 @@ describe('Room', () => {
             room.addPlayer('A');
             const b = room.addPlayer('B');
             room.start();
-            expect(() => room.guess(b.id, 'before')).toThrow(expect.objectContaining({ code: 'NOT_YOUR_TURN' }));
+            expect(() => room.guess(b.id, { mode: 'higher-or-lower', side: 'before' })).toThrow(
+                expect.objectContaining({ code: 'NOT_YOUR_TURN' }),
+            );
         });
 
         it('rejects a second guess on the same turn', () => {
             const room = makeRoom([1990, 2010]);
             const a = room.addPlayer('A');
             room.start();
-            room.guess(a.id, 'before');
-            expect(() => room.guess(a.id, 'before')).toThrow(expect.objectContaining({ code: 'WRONG_PHASE' }));
+            room.guess(a.id, { mode: 'higher-or-lower', side: 'before' });
+            expect(() => room.guess(a.id, { mode: 'higher-or-lower', side: 'before' })).toThrow(
+                expect.objectContaining({ code: 'WRONG_PHASE' }),
+            );
         });
 
         it('lets a player join mid-game at the end of the turn order', () => {
@@ -122,7 +127,7 @@ describe('Room', () => {
             const a = room.addPlayer('A');
             room.start();
             const b = room.addPlayer('B');
-            room.guess(a.id, 'before');
+            room.guess(a.id, { mode: 'higher-or-lower', side: 'before' });
             room.next();
             expect(room.toState().activePlayerId).toBe(b.id);
         });
@@ -134,7 +139,7 @@ describe('Room', () => {
             const a = room.addPlayer('A');
             room.start();
             for (let turn = 1; turn <= 10; turn++) {
-                room.guess(a.id, turn === 1 ? 'before' : 'after');
+                room.guess(a.id, { mode: 'higher-or-lower', side: turn === 1 ? 'before' : 'after' });
                 if (turn < 10) room.next();
             }
             const state = room.toState();
@@ -148,9 +153,9 @@ describe('Room', () => {
             const a = room.addPlayer('A');
             const b = room.addPlayer('B');
             room.start();
-            room.guess(a.id, 'before'); // 1990 < 2000: correct
+            room.guess(a.id, { mode: 'higher-or-lower', side: 'before' }); // 1990 < 2000: correct
             room.next();
-            room.guess(b.id, 'after'); // 2010 > 1990: correct
+            room.guess(b.id, { mode: 'higher-or-lower', side: 'after' }); // 2010 > 1990: correct
             room.next();
             const state = room.toState();
             expect(state.phase).toBe('ended');
@@ -161,13 +166,13 @@ describe('Room', () => {
             const room = makeRoom([1990]);
             const a = room.addPlayer('A');
             room.start();
-            room.guess(a.id, 'before');
+            room.guess(a.id, { mode: 'higher-or-lower', side: 'before' });
             room.next();
             room.restart();
             const state = room.toState();
             expect(state.phase).toBe('guessing');
             expect(state.players[0].score).toBe(0);
-            expect(state.comparisonYear).toBe(2000);
+            expect(state.game).toEqual({ mode: 'higher-or-lower', comparisonYear: 2000 });
         });
     });
 
@@ -189,7 +194,7 @@ describe('Room', () => {
             const b = room.addPlayer('B');
             room.addPlayer('C');
             room.start();
-            room.guess(a.id, 'before');
+            room.guess(a.id, { mode: 'higher-or-lower', side: 'before' });
             room.removePlayer(a.id);
             expect(room.toState().nextPlayerId).toBe(b.id);
             room.next();
@@ -202,7 +207,7 @@ describe('Room', () => {
             const b = room.addPlayer('B');
             room.addPlayer('C');
             room.start();
-            room.guess(a.id, 'before');
+            room.guess(a.id, { mode: 'higher-or-lower', side: 'before' });
             room.next();
             room.removePlayer(a.id);
             expect(room.toState().activePlayerId).toBe(b.id);
@@ -214,7 +219,7 @@ describe('Room', () => {
             const b = room.addPlayer('B');
             const c = room.addPlayer('C');
             room.start();
-            room.guess(a.id, 'before');
+            room.guess(a.id, { mode: 'higher-or-lower', side: 'before' });
 
             room.removePlayer(b.id);
 
@@ -228,9 +233,9 @@ describe('Room', () => {
             const a = room.addPlayer('A');
             const b = room.addPlayer('B');
             room.start();
-            room.guess(a.id, 'before');
+            room.guess(a.id, { mode: 'higher-or-lower', side: 'before' });
             room.next();
-            room.guess(b.id, 'after');
+            room.guess(b.id, { mode: 'higher-or-lower', side: 'after' });
             room.next();
 
             room.removePlayer(a.id);
@@ -242,7 +247,7 @@ describe('Room', () => {
             const room = makeRoom([1990, 2010]);
             const a = room.addPlayer('A');
             room.start();
-            room.guess(a.id, 'before');
+            room.guess(a.id, { mode: 'higher-or-lower', side: 'before' });
 
             room.removePlayer(a.id);
 
@@ -264,84 +269,92 @@ describe('Room', () => {
 
             const state = room.toState();
 
-            expect(state.settings).toEqual({ targetScore: 10, startingYear: 2000 });
-            expect(state.comparisonYear).toBe(2000);
+            expect(state.settings).toEqual({ mode: 'higher-or-lower', targetScore: 10, startingYear: 2000 });
+            expect(state.game).toEqual({ mode: 'higher-or-lower', comparisonYear: 2000 });
         });
 
         it('shows the starting year it was created with as the comparison year in the lobby', () => {
-            const room = makeRoom([1990], { targetScore: 5, startingYear: 1995 });
+            const room = makeRoom([1990], { mode: 'higher-or-lower', targetScore: 5, startingYear: 1995 });
 
             const state = room.toState();
 
-            expect(state.settings).toEqual({ targetScore: 5, startingYear: 1995 });
-            expect(state.comparisonYear).toBe(1995);
+            expect(state.settings).toEqual({ mode: 'higher-or-lower', targetScore: 5, startingYear: 1995 });
+            expect(state.game).toEqual({ mode: 'higher-or-lower', comparisonYear: 1995 });
         });
 
         it("keeps only the two settings fields and not the caller's object", () => {
-            const given = { targetScore: 5, startingYear: 1995, extra: 'x' };
+            const given = { mode: 'higher-or-lower' as const, targetScore: 5, startingYear: 1995, extra: 'x' };
             const room = makeRoom([1990], given);
-            const changed = { targetScore: 7, startingYear: 1985, other: true };
+            const changed = { mode: 'higher-or-lower' as const, targetScore: 7, startingYear: 1985, other: true };
 
             given.targetScore = 9;
             room.changeSettings(changed);
             changed.startingYear = 1960;
 
-            expect(room.toState().settings).toStrictEqual({ targetScore: 7, startingYear: 1985 });
-            expect(room.settings).toStrictEqual({ targetScore: 7, startingYear: 1985 });
+            expect(room.toState().settings).toStrictEqual({
+                mode: 'higher-or-lower',
+                targetScore: 7,
+                startingYear: 1985,
+            });
+            expect(room.settings).toStrictEqual({ mode: 'higher-or-lower', targetScore: 7, startingYear: 1985 });
         });
 
         it('copies the settings it was created with', () => {
-            const given = { targetScore: 5, startingYear: 1995, extra: 'x' };
+            const given = { mode: 'higher-or-lower' as const, targetScore: 5, startingYear: 1995, extra: 'x' };
             const room = makeRoom([1990], given);
 
             given.targetScore = 9;
 
-            expect(room.toState().settings).toStrictEqual({ targetScore: 5, startingYear: 1995 });
+            expect(room.toState().settings).toStrictEqual({
+                mode: 'higher-or-lower',
+                targetScore: 5,
+                startingYear: 1995,
+            });
         });
 
         it('updates the settings and the comparison year in the lobby', () => {
             const room = makeRoom([1990]);
 
-            room.changeSettings({ targetScore: 7, startingYear: 1985 });
+            room.changeSettings({ mode: 'higher-or-lower', targetScore: 7, startingYear: 1985 });
 
             const state = room.toState();
-            expect(state.settings).toEqual({ targetScore: 7, startingYear: 1985 });
-            expect(state.comparisonYear).toBe(1985);
+            expect(state.settings).toEqual({ mode: 'higher-or-lower', targetScore: 7, startingYear: 1985 });
+            expect(state.game).toEqual({ mode: 'higher-or-lower', comparisonYear: 1985 });
         });
 
         it('judges the first guess against the starting year changed in the lobby', () => {
             const room = makeRoom([1990, 2010]);
             const a = room.addPlayer('A');
-            room.changeSettings({ targetScore: 7, startingYear: 1985 });
+            room.changeSettings({ mode: 'higher-or-lower', targetScore: 7, startingYear: 1985 });
             room.start();
-            expect(room.toState().comparisonYear).toBe(1985);
+            expect(room.toState().game).toEqual({ mode: 'higher-or-lower', comparisonYear: 1985 });
 
-            room.guess(a.id, 'after');
+            room.guess(a.id, { mode: 'higher-or-lower', side: 'after' });
 
             expect(room.toState().lastResult).toMatchObject({ correct: true, previousYear: 1985 });
         });
 
         it('ends the game at the first correct guess with a target score of 1', () => {
-            const room = makeRoom([1990, 2010], { targetScore: 1, startingYear: 2000 });
+            const room = makeRoom([1990, 2010], { mode: 'higher-or-lower', targetScore: 1, startingYear: 2000 });
             const a = room.addPlayer('A');
             room.addPlayer('B');
             room.start();
 
-            room.guess(a.id, 'before');
+            room.guess(a.id, { mode: 'higher-or-lower', side: 'before' });
 
             expect(room.toState()).toMatchObject({ phase: 'ended', winnerIds: [a.id] });
         });
 
         it('does not end the game below the target score', () => {
-            const room = makeRoom([1990, 2010, 2020], { targetScore: 2, startingYear: 2000 });
+            const room = makeRoom([1990, 2010, 2020], { mode: 'higher-or-lower', targetScore: 2, startingYear: 2000 });
             const a = room.addPlayer('A');
             room.start();
 
-            room.guess(a.id, 'before');
+            room.guess(a.id, { mode: 'higher-or-lower', side: 'before' });
 
             expect(room.toState().phase).toBe('reveal');
             room.next();
-            room.guess(a.id, 'after');
+            room.guess(a.id, { mode: 'higher-or-lower', side: 'after' });
             expect(room.toState()).toMatchObject({ phase: 'ended', winnerIds: [a.id] });
         });
 
@@ -350,47 +363,63 @@ describe('Room', () => {
             room.addPlayer('A');
             room.start();
 
-            expect(() => room.changeSettings({ targetScore: 7, startingYear: 1985 })).toThrow(
+            expect(() => room.changeSettings({ mode: 'higher-or-lower', targetScore: 7, startingYear: 1985 })).toThrow(
                 expect.objectContaining({ code: 'WRONG_PHASE' }),
             );
 
-            expect(room.toState()).toMatchObject({ settings: DEFAULT_GAME_SETTINGS, comparisonYear: 2000 });
+            expect(room.toState()).toMatchObject({
+                settings: DEFAULT_GAME_SETTINGS,
+                game: { mode: 'higher-or-lower', comparisonYear: 2000 },
+            });
         });
 
         it('refuses a change during reveal and keeps the settings', () => {
             const room = makeRoom([1990, 2010]);
             const a = room.addPlayer('A');
             room.start();
-            room.guess(a.id, 'before');
+            room.guess(a.id, { mode: 'higher-or-lower', side: 'before' });
 
-            expect(() => room.changeSettings({ targetScore: 7, startingYear: 1985 })).toThrow(
+            expect(() => room.changeSettings({ mode: 'higher-or-lower', targetScore: 7, startingYear: 1985 })).toThrow(
                 expect.objectContaining({ code: 'WRONG_PHASE' }),
             );
 
-            expect(room.toState()).toMatchObject({ settings: DEFAULT_GAME_SETTINGS, comparisonYear: 1990 });
+            expect(room.toState()).toMatchObject({
+                settings: DEFAULT_GAME_SETTINGS,
+                game: { mode: 'higher-or-lower', comparisonYear: 1990 },
+            });
         });
 
         it('keeps the result on game over and uses the new settings on restart', () => {
-            const room = makeRoom([1990, 1960, 1950, 1940], { targetScore: 1, startingYear: 2000 });
+            const room = makeRoom([1990, 1960, 1950, 1940], {
+                mode: 'higher-or-lower',
+                targetScore: 1,
+                startingYear: 2000,
+            });
             const a = room.addPlayer('A');
             room.start();
-            room.guess(a.id, 'before');
+            room.guess(a.id, { mode: 'higher-or-lower', side: 'before' });
             const before = room.toState();
 
-            room.changeSettings({ targetScore: 3, startingYear: 1970 });
+            room.changeSettings({ mode: 'higher-or-lower', targetScore: 3, startingYear: 1970 });
 
             const after = room.toState();
-            expect(after.settings).toEqual({ targetScore: 3, startingYear: 1970 });
-            expect(after).toEqual({ ...before, settings: { targetScore: 3, startingYear: 1970 } });
+            expect(after.settings).toEqual({ mode: 'higher-or-lower', targetScore: 3, startingYear: 1970 });
+            expect(after).toEqual({
+                ...before,
+                settings: { mode: 'higher-or-lower', targetScore: 3, startingYear: 1970 },
+            });
 
             room.restart();
-            expect(room.toState()).toMatchObject({ phase: 'guessing', comparisonYear: 1970 });
-            room.guess(a.id, 'after'); // 1990 > 1970
+            expect(room.toState()).toMatchObject({
+                phase: 'guessing',
+                game: { mode: 'higher-or-lower', comparisonYear: 1970 },
+            });
+            room.guess(a.id, { mode: 'higher-or-lower', side: 'after' }); // 1990 > 1970
             room.next();
-            room.guess(a.id, 'before'); // 1960 < 1990
+            room.guess(a.id, { mode: 'higher-or-lower', side: 'before' }); // 1960 < 1990
             expect(room.toState().phase).toBe('reveal');
             room.next();
-            room.guess(a.id, 'before'); // 1950 < 1960
+            room.guess(a.id, { mode: 'higher-or-lower', side: 'before' }); // 1950 < 1960
             expect(room.toState()).toMatchObject({ phase: 'ended', winnerIds: [a.id] });
         });
     });

@@ -1,5 +1,6 @@
 import { GameSettings, PlayerView, RoomState } from '@track-arcade/contracts';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { roomStateFixture } from '../../test/room-state';
 import { HostGameOver } from './HostGameOver';
 import { HostLobby } from './HostLobby';
 import { Scoreboard } from './Scoreboard';
@@ -7,21 +8,11 @@ import { Scoreboard } from './Scoreboard';
 const sam: PlayerView = { id: 'sam-id', nickname: 'Sam', score: 3, connected: true };
 const lea: PlayerView = { id: 'lea-id', nickname: 'Lea', score: 5, connected: false };
 
-const lobby: RoomState = {
-    code: 'ABCD',
-    phase: 'lobby',
-    playlist: { name: 'Mix', imageUrl: null, trackCount: 10 },
+const lobby = roomStateFixture({
     players: [sam, lea],
-    hostConnected: true,
-    settings: { targetScore: 7, startingYear: 1985 },
-    comparisonYear: 1985,
-    turnNumber: 0,
-    activePlayerId: null,
-    nextPlayerId: null,
-    currentTrack: null,
-    lastResult: null,
-    winnerIds: [],
-};
+    settings: { mode: 'higher-or-lower', targetScore: 7, startingYear: 1985 },
+    game: { mode: 'higher-or-lower', comparisonYear: 1985 },
+});
 
 const guessing: RoomState = {
     ...lobby,
@@ -94,7 +85,7 @@ describe('HostLobby', () => {
 
         fireEvent.change(screen.getByLabelText(/target score/i), { target: { value: '5' } });
 
-        expect(onSettingsChange).toHaveBeenCalledWith({ targetScore: 5, startingYear: 1985 });
+        expect(onSettingsChange).toHaveBeenCalledWith({ mode: 'higher-or-lower', targetScore: 5, startingYear: 1985 });
     });
 });
 
@@ -112,6 +103,6 @@ describe('HostGameOver', () => {
 
         fireEvent.change(screen.getByLabelText(/starting year/i), { target: { value: '1970' } });
 
-        expect(onSettingsChange).toHaveBeenCalledWith({ targetScore: 7, startingYear: 1970 });
+        expect(onSettingsChange).toHaveBeenCalledWith({ mode: 'higher-or-lower', targetScore: 7, startingYear: 1970 });
     });
 });

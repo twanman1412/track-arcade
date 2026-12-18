@@ -1,25 +1,19 @@
 import { RoomState } from '@track-arcade/contracts';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { revealedTrack, roomStateFixture } from '../../test/room-state';
 import { Controller } from './Controller';
 
-const base: RoomState = {
-    code: 'ABCD',
+const base = roomStateFixture({
     phase: 'guessing',
-    playlist: { name: 'Mix', imageUrl: null, trackCount: 10 },
     players: [
         { id: 'a', nickname: 'Alice', score: 2, connected: true },
         { id: 'b', nickname: 'Bob', score: 1, connected: true },
     ],
-    hostConnected: true,
-    settings: { targetScore: 10, startingYear: 2000 },
-    comparisonYear: 1994,
+    game: { mode: 'higher-or-lower', comparisonYear: 1994 },
     turnNumber: 3,
     activePlayerId: 'a',
-    nextPlayerId: null,
     currentTrack: { uri: 'spotify:track:x', name: 'Song', artists: 'Artist', album: 'Album', imageUrl: null },
-    lastResult: null,
-    winnerIds: [],
-};
+});
 
 function renderController(state: RoomState, playerId: string) {
     const handlers = {
@@ -36,7 +30,7 @@ describe('Controller', () => {
         const { onGuess } = renderController(base, 'a');
         expect(screen.getByText('Your turn!')).toBeTruthy();
         fireEvent.click(screen.getByRole('button', { name: /before/i }));
-        expect(onGuess).toHaveBeenCalledWith('before');
+        expect(onGuess).toHaveBeenCalledWith({ mode: 'higher-or-lower', side: 'before' });
     });
 
     it('shows who is guessing to everyone else', () => {
@@ -51,20 +45,14 @@ describe('Controller', () => {
             phase: 'reveal',
             activePlayerId: null,
             nextPlayerId: 'b',
-            comparisonYear: 1987,
+            game: { mode: 'higher-or-lower', comparisonYear: 1987 },
             lastResult: {
+                mode: 'higher-or-lower',
                 playerId: 'a',
-                guess: 'before',
+                guess: { mode: 'higher-or-lower', side: 'before' },
                 correct: true,
                 previousYear: 1994,
-                track: {
-                    uri: 'spotify:track:x',
-                    name: 'Song',
-                    artists: 'Artist',
-                    album: 'Album',
-                    imageUrl: null,
-                    releaseYear: 1987,
-                },
+                track: revealedTrack(1987, 'Song'),
             },
         };
         const { onNext } = renderController(reveal, 'b');
@@ -76,7 +64,12 @@ describe('Controller', () => {
 
     it('shows the game settings in the lobby', () => {
         renderController(
-            { ...base, phase: 'lobby', activePlayerId: null, settings: { targetScore: 7, startingYear: 1985 } },
+            {
+                ...base,
+                phase: 'lobby',
+                activePlayerId: null,
+                settings: { mode: 'higher-or-lower', targetScore: 7, startingYear: 1985 },
+            },
             'a',
         );
         expect(screen.getByText('First to 7 points · starts at 1985')).toBeTruthy();
@@ -84,7 +77,12 @@ describe('Controller', () => {
 
     it('uses the singular for a target of one point', () => {
         renderController(
-            { ...base, phase: 'lobby', activePlayerId: null, settings: { targetScore: 1, startingYear: 1995 } },
+            {
+                ...base,
+                phase: 'lobby',
+                activePlayerId: null,
+                settings: { mode: 'higher-or-lower', targetScore: 1, startingYear: 1995 },
+            },
             'a',
         );
         expect(screen.getByText('First to 1 point · starts at 1995')).toBeTruthy();

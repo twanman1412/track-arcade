@@ -1,12 +1,12 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import {
     DEFAULT_GAME_SETTINGS,
-    ErrorCode,
     GameSettings,
     Guess,
     isGuessCorrect,
     isValidNickname,
     normalizeNickname,
+    pickGameSettings,
     PlayerView,
     PlaylistInfo,
     RevealedTrack,
@@ -14,15 +14,7 @@ import {
     RoomState,
     TurnResult,
 } from '@track-arcade/contracts';
-
-export class GameError extends Error {
-    constructor(
-        readonly code: ErrorCode,
-        message: string,
-    ) {
-        super(message);
-    }
-}
+import { GameError, Playlist, Shuffle } from './game-mode';
 
 export interface Player {
     id: string;
@@ -32,14 +24,6 @@ export interface Player {
     score: number;
     connected: boolean;
 }
-
-export interface Playlist {
-    name: string;
-    imageUrl: string | null;
-    tracks: RevealedTrack[];
-}
-
-export type Shuffle = <T>(items: T[]) => T[];
 
 export const fisherYatesShuffle: Shuffle = (items) => {
     const result = [...items];
@@ -73,8 +57,8 @@ export class Room {
         settings: GameSettings = DEFAULT_GAME_SETTINGS,
         private readonly shuffle: Shuffle = fisherYatesShuffle,
     ) {
-        this.#settings = copySettings(settings);
-        this.comparisonYear = this.#settings.startingYear;
+        this.#settings = pickGameSettings(settings);
+        this.comparisonYear = startingYearOf(this.#settings);
     }
 
     get phase(): RoomPhase {
@@ -95,9 +79,9 @@ export class Room {
             throw new GameError('WRONG_PHASE', 'Settings can only change between games.');
         }
 
-        this.#settings = copySettings(settings);
+        this.#settings = pickGameSettings(settings);
         if (this._phase === 'lobby') {
-            this.comparisonYear = this.#settings.startingYear;
+            this.comparisonYear = startingYearOf(this.#settings);
         }
     }
 
@@ -196,13 +180,20 @@ export class Room {
         if (player.id !== playerId) {
             throw new GameError('NOT_YOUR_TURN', "It's not your turn.");
         }
+        if (guess.mode !== 'higher-or-lower') {
+            throw new GameError('INVALID_INPUT', 'This guess is for another game mode.');
+        }
+        if (guess.side !== 'before' && guess.side !== 'after') {
+            throw new GameError('INVALID_INPUT', 'Guess must be "before" or "after".');
+        }
         const track = this.tracks[this.trackIndex];
-        const correct = isGuessCorrect(guess, this.comparisonYear, track.releaseYear);
+        const correct = isGuessCorrect(guess.side, this.comparisonYear, track.releaseYear);
         if (correct) player.score += 1;
 
         this.lastResult = {
+            mode: 'higher-or-lower',
             playerId,
-            guess,
+            guess: { mode: guess.mode, side: guess.side },
             correct,
             previousYear: this.comparisonYear,
             track,
@@ -244,7 +235,7 @@ export class Room {
             players: this.players.map(toPlayerView),
             hostConnected: this.hostConnected,
             settings: { ...this.#settings },
-            comparisonYear: this.comparisonYear,
+            game: { mode: 'higher-or-lower', comparisonYear: this.comparisonYear },
             turnNumber: this._phase === 'lobby' ? 0 : this.trackIndex + 1,
             activePlayerId: this.activePlayer?.id ?? null,
             nextPlayerId: this.nextPlayer?.id ?? null,
@@ -269,7 +260,7 @@ export class Room {
         this.tracks = this.shuffle(this.playlist.tracks);
         this.trackIndex = 0;
         this.activeIndex = 0;
-        this.comparisonYear = this.#settings.startingYear;
+        this.comparisonYear = startingYearOf(this.#settings);
         this.lastResult = null;
         this.winnerIds = [];
         for (const player of this.players) player.score = 0;
@@ -285,9 +276,9 @@ export class Room {
     }
 }
 
-/** Keeps only the known fields, so extra fields from a client never reach `room:state`. */
-function copySettings({ targetScore, startingYear }: GameSettings): GameSettings {
-    return { targetScore, startingYear };
+/** Shim until Room runs on rules modules: a room plays Higher or Lower whatever mode it is set to. */
+function startingYearOf(settings: GameSettings): number {
+    return settings.mode === 'higher-or-lower' ? settings.startingYear : DEFAULT_GAME_SETTINGS.startingYear;
 }
 
 function toPlayerView(player: Player): PlayerView {

@@ -1,6 +1,7 @@
-import { PlayerSession, RoomState } from '@track-arcade/contracts';
+import { PlayerSession } from '@track-arcade/contracts';
 import { render, screen } from '@testing-library/react';
 import { mockSocket } from '../../test/fake-socket';
+import { roomStateFixture } from '../../test/room-state';
 import { PlayerPage } from './PlayerPage';
 
 jest.mock('socket.io-client', () => ({ io: () => mockSocket }));
@@ -9,24 +10,14 @@ const SESSION_KEY = 'track-arcade:player';
 
 const session: PlayerSession = { code: 'ABCD', playerId: 'sam-id', playerToken: 'sam-token' };
 
-const lobby: RoomState = {
-    code: 'ABCD',
-    phase: 'lobby',
-    playlist: { name: 'Mix', imageUrl: null, trackCount: 10 },
+const lobby = roomStateFixture({
     players: [
         { id: 'sam-id', nickname: 'Sam', score: 0, connected: true },
         { id: 'lea-id', nickname: 'Lea', score: 0, connected: true },
     ],
-    hostConnected: true,
-    settings: { targetScore: 7, startingYear: 1985 },
-    comparisonYear: 1985,
-    turnNumber: 0,
-    activePlayerId: null,
-    nextPlayerId: null,
-    currentTrack: null,
-    lastResult: null,
-    winnerIds: [],
-};
+    settings: { mode: 'higher-or-lower', targetScore: 7, startingYear: 1985 },
+    game: { mode: 'higher-or-lower', comparisonYear: 1985 },
+});
 
 /** Renders the phone of a player who is already in room ABCD. */
 async function renderPlayerInLobby() {
