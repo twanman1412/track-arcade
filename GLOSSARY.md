@@ -23,20 +23,16 @@ _Avoid_: Kick, ban
 ### Game settings
 
 **Game settings**:
-The values the **Host** chooses for the next game of a **Room**: its **Game mode**, the **Target score** every mode has, and the values of that mode alone, such as the **Starting year** of **Higher or Lower**.
+The values the **Host** chooses for the next game of a **Room**: its **Game mode**, the **Target score** every mode has, and any values of that mode alone.
 _Avoid_: Game rules, options, config (the rules of a game mode are fixed)
 
 **Target score**:
 The number of points a **Player** needs to win.
 _Avoid_: Points to win, goal, max score
 
-**Starting year**:
-In **Higher or Lower**, the **Comparison year** shown for the first song of a game.
-_Avoid_: Start comparison year, initial year
-
 **Comparison year**:
-In **Higher or Lower**, the year on screen that the current song's release year is guessed against; after each guess it becomes the release year of that song.
-_Avoid_: Target year, reference year
+In **Higher or Lower**, the year on screen that the current song's release year is guessed against. It starts at the **Starting song**'s year, and after each guess it becomes the release year of that song.
+_Avoid_: Target year, reference year, starting year (a setting that no longer exists)
 
 ### Game modes
 
@@ -61,8 +57,8 @@ In **Timeline**, the songs placed so far, face up and in release order. All **Pl
 _Avoid_: Timeline (the game mode), line, chain
 
 **Starting song**:
-The face-up song a game begins with. In **Timeline** it is the first song of the **Row**, and it plays in the lobby.
-_Avoid_: Starting card, anchor, seed song
+The face-up song every game begins with, whatever its **Game mode**. It is drawn from the playlist, plays on the big screen in the lobby, and is never played as a turn. In **Timeline** it is the first song of the **Row**; in **Higher or Lower** its year is the first **Comparison year**.
+_Avoid_: Starting card, anchor, seed song, lobby song, lobby music (the music is the Starting song playing)
 
 **Gap**:
 A place in the **Row** where a song can go: before the first song, between two neighbouring songs, or after the last.
