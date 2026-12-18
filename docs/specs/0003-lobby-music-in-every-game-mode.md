@@ -96,27 +96,27 @@ While players join, the big screen plays music only in **Timeline**, where the *
 
 ### Starting song
 
-- [ ] A room created without `settings` has `settings` `{ mode: 'higher-or-lower', targetScore: 10 }`, a `startingSong` that is one of the playlist's songs with its `releaseYear`, and `game` `{ mode: 'higher-or-lower', comparisonYear: startingSong.releaseYear }`.
-- [ ] A room created with `{ mode: 'timeline', targetScore: 5 }` has a `startingSong` from the playlist, and `game.row` is exactly `[startingSong]`.
-- [ ] In the lobby, changing only `targetScore`, switching Higher or Lower to Timeline, and switching back each keep the same `startingSong`. After the switch back, `game.comparisonYear` is `startingSong.releaseYear`.
-- [ ] With a playlist of 4 songs, in either mode, the game has 3 turns, none of them the `startingSong`, and no song is played twice.
-- [ ] A playlist holding the **Starting song** twice plays the second copy as a turn.
-- [ ] `host:restart` after either mode's game sets a `startingSong` drawn again (with a fixed shuffle in the test: a different one), and the new game's first **Comparison year** or `row` comes from it.
-- [ ] During a game and on the game-over screen, `startingSong` is that game's song, and a settings change on the game-over screen does not change it.
-- [ ] `host:create` with a 1-song playlist acks `PLAYLIST_TOO_SHORT` for Higher or Lower, for Timeline and without `settings`, and creates no room. A 2-song playlist works in both modes, with 1 turn.
+- [x] A room created without `settings` has `settings` `{ mode: 'higher-or-lower', targetScore: 10 }`, a `startingSong` that is one of the playlist's songs with its `releaseYear`, and `game` `{ mode: 'higher-or-lower', comparisonYear: startingSong.releaseYear }`.
+- [x] A room created with `{ mode: 'timeline', targetScore: 5 }` has a `startingSong` from the playlist, and `game.row` is exactly `[startingSong]`.
+- [x] In the lobby, changing only `targetScore`, switching Higher or Lower to Timeline, and switching back each keep the same `startingSong`. After the switch back, `game.comparisonYear` is `startingSong.releaseYear`.
+- [x] With a playlist of 4 songs, in either mode, the game has 3 turns, none of them the `startingSong`, and no song is played twice.
+- [x] A playlist holding the **Starting song** twice plays the second copy as a turn.
+- [x] `host:restart` after either mode's game sets a `startingSong` drawn again (with a fixed shuffle in the test: a different one), and the new game's first **Comparison year** or `row` comes from it.
+- [x] During a game and on the game-over screen, `startingSong` is that game's song, and a settings change on the game-over screen does not change it.
+- [x] `host:create` with a 1-song playlist acks `PLAYLIST_TOO_SHORT` for Higher or Lower, for Timeline and without `settings`, and creates no room. A 2-song playlist works in both modes, with 1 turn.
 
 ### Higher or Lower
 
-- [ ] The first turn is judged against `startingSong.releaseYear`: with a 1990 **Starting song**, _after_ on a 1995 song is correct, and the **Comparison year** then becomes 1995.
-- [ ] `isValidGameSettings` accepts `{ mode: 'higher-or-lower', targetScore: 10 }`, and also accepts it with `startingYear` 1800 or 2000. `room:state` then shows the settings without `startingYear`. Target scores 0 and 51 are still rejected.
-- [ ] The host's settings form shows only _Target score_ for Higher or Lower, and the phones' lobby line reads _Higher or Lower · First to 10 points_.
+- [x] The first turn is judged against `startingSong.releaseYear`: with a 1990 **Starting song**, _after_ on a 1995 song is correct, and the **Comparison year** then becomes 1995.
+- [x] `isValidGameSettings` accepts `{ mode: 'higher-or-lower', targetScore: 10 }`, and also accepts it with `startingYear` 1800 or 2000. `room:state` then shows the settings without `startingYear`. Target scores 0 and 51 are still rejected.
+- [x] The host's settings form shows only _Target score_ for Higher or Lower, and the phones' lobby line reads _Higher or Lower · First to 10 points_.
 
 ### Web app
 
-- [ ] In the lobby of either mode, the host screen shows the **Starting song**'s cover, title, artist and year under _Starting song_, and plays it. Without a click to allow audio yet, it shows the existing "start playback" prompt.
-- [ ] Switching mode in the lobby does not call play again: the song plays on.
-- [ ] "Song N of M" shows _M_ = playlist songs − 1 in both modes.
-- [ ] A host device that stored `{ mode: 'higher-or-lower', byMode: { 'higher-or-lower': { mode: 'higher-or-lower', targetScore: 8, startingYear: 1995 } } }`, or the old shape `{ targetScore: 8, startingYear: 1995 }`, creates its room as Higher or Lower with target 8 and no `startingYear`.
-- [ ] Choosing a 1-song playlist on the setup page shows _This playlist needs at least 2 songs. Pick another one._ No retry is sent, and the host can pick another playlist.
+- [x] In the lobby of either mode, the host screen shows the **Starting song**'s cover, title, artist and year under _Starting song_, and plays it. Without a click to allow audio yet, it shows the existing "start playback" prompt.
+- [x] Switching mode in the lobby does not call play again: the song plays on.
+- [x] "Song N of M" shows _M_ = playlist songs − 1 in both modes.
+- [x] A host device that stored `{ mode: 'higher-or-lower', byMode: { 'higher-or-lower': { mode: 'higher-or-lower', targetScore: 8, startingYear: 1995 } } }`, or the old shape `{ targetScore: 8, startingYear: 1995 }`, creates its room as Higher or Lower with target 8 and no `startingYear`.
+- [x] Choosing a 1-song playlist on the setup page shows _This playlist needs at least 2 songs. Pick another one._ No retry is sent, and the host can pick another playlist.
 - [ ] In demo mode, a Higher or Lower game and a Timeline game can each be played from the lobby to the game-over screen.
-- [ ] The home page, `docs/guides/how-to-play.md` and `ROADMAP.md` no longer mention a starting year the host chooses. They say the first year to beat is the **Starting song**'s year.
+- [x] The home page, `docs/guides/how-to-play.md` and `ROADMAP.md` no longer mention a starting year the host chooses. They say the first year to beat is the **Starting song**'s year.
