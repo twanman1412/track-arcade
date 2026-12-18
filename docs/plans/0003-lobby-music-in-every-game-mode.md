@@ -2,7 +2,7 @@
 
 - **Spec:** [0003](../specs/0003-lobby-music-in-every-game-mode.md)
 - **Branch:** `feat/lobby-music`
-- **Status:** Draft
+- **Status:** Approved
 
 ## Tree
 
