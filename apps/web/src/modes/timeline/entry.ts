@@ -6,6 +6,7 @@ import { TimelineStage } from './TimelineStage';
 
 const NAME = 'Timeline';
 
+/** How the web app shows and sets up Timeline. */
 export const TIMELINE_ENTRY: GameModeEntry = Object.freeze({
     id: 'timeline',
     name: NAME,

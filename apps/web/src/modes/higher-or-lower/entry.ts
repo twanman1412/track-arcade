@@ -5,6 +5,7 @@ import { HigherOrLowerStage } from './HigherOrLowerStage';
 
 const NAME = 'Higher or Lower';
 
+/** How the web app shows and sets up Higher or Lower. */
 export const HIGHER_OR_LOWER_ENTRY: GameModeEntry = Object.freeze({
     id: 'higher-or-lower',
     name: NAME,

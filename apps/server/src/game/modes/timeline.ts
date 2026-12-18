@@ -12,16 +12,19 @@ export class TimelineMode implements GameMode {
     #startingSong: RevealedTrack | null = null;
     #row: RevealedTrack[] = [];
 
+    /** Draws the starting song, kept until the game begins. Needs at least two songs. */
     lobby(playlist: Playlist, shuffle: Shuffle): void {
         this.#drawStartingSong(playlist, shuffle);
     }
 
+    /** Starts the Row with the starting song and plays the rest of the playlist, shuffled. */
     begin(playlist: Playlist, shuffle: Shuffle): RevealedTrack[] {
         const startingIndex = this.#drawStartingSong(playlist, shuffle);
 
         return shuffle(playlist.tracks.filter((_, i) => i !== startingIndex));
     }
 
+    /** Judges the gap against the Row, then adds the song to the Row at the nearest valid gap. */
     judge(playerId: string, guess: Guess, track: RevealedTrack): TurnResult {
         if (guess.mode !== 'timeline') throw new GameError('INVALID_INPUT', 'This is a Timeline game.');
         if (!Number.isInteger(guess.gap) || guess.gap < 0 || guess.gap > this.#row.length) {
@@ -41,6 +44,7 @@ export class TimelineMode implements GameMode {
         return { mode: 'timeline', playerId, correct, track, guess: { mode: 'timeline', gap: guess.gap }, index };
     }
 
+    /** Copies of the starting song and the Row. Throws before `lobby` or `begin`. */
     toState(): GameState {
         if (!this.#startingSong) throw new Error('Timeline has no starting song before lobby() or begin().');
 
