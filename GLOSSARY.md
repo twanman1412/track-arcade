@@ -1,6 +1,6 @@
 # Track Arcade
 
-A music party game for Spotify playlists: players guess whether each song came out before or after the year on screen.
+A music party game for Spotify playlists: players take turns guessing when each song came out, by the rules of the **Game mode** the host chose.
 
 ## Language
 
@@ -23,7 +23,7 @@ _Avoid_: Kick, ban
 ### Game settings
 
 **Game settings**:
-The values the **Host** chooses for the next game of a **Room**: the **Target score** and the **Starting year**.
+The values the **Host** chooses for the next game of a **Room**: its **Game mode**, the **Target score** every mode has, and the values of that mode alone, such as the **Starting year** of **Higher or Lower**.
 _Avoid_: Game rules, options, config (the rules of a game mode are fixed)
 
 **Target score**:
@@ -31,12 +31,42 @@ The number of points a **Player** needs to win.
 _Avoid_: Points to win, goal, max score
 
 **Starting year**:
-The **Comparison year** shown for the first song of a game.
+In **Higher or Lower**, the **Comparison year** shown for the first song of a game.
 _Avoid_: Start comparison year, initial year
 
 **Comparison year**:
-The year on screen that the current song's release year is guessed against; after each guess it becomes the release year of that song.
+In **Higher or Lower**, the year on screen that the current song's release year is guessed against; after each guess it becomes the release year of that song.
 _Avoid_: Target year, reference year
+
+### Game modes
+
+**Game mode**:
+The set of rules a game of a **Room** is played by. The **Host** chooses one for each game; its rules are fixed.
+_Avoid_: Play mode (how the devices are arranged), game type, variant
+
+**Guess**:
+A **Player**'s answer on their turn: _before_ or _after_ in **Higher or Lower**, a **Gap** in **Timeline**.
+_Avoid_: Answer, move, placement
+
+**Higher or Lower**:
+The **Game mode** in which a **Player** guesses whether the current song came out before or after the **Comparison year**.
+_Avoid_: Higher-lower, before-or-after, classic mode
+
+**Timeline**:
+The **Game mode** in which the **Players** take turns placing the current song in the **Row**.
+_Avoid_: Chronology, timeline mode; the **Row** (the line of songs itself)
+
+**Row**:
+In **Timeline**, the songs placed so far, face up and in release order. All **Players** build the same **Row**.
+_Avoid_: Timeline (the game mode), line, chain
+
+**Starting song**:
+The face-up song a game begins with. In **Timeline** it is the first song of the **Row**, and it plays in the lobby.
+_Avoid_: Starting card, anchor, seed song
+
+**Gap**:
+A place in the **Row** where a song can go: before the first song, between two neighbouring songs, or after the last.
+_Avoid_: Slot, position, spot
 
 ### Play modes
 

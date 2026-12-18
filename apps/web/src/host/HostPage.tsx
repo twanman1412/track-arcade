@@ -147,7 +147,7 @@ function HostGame({ config }: { config: ClientConfig }) {
                 {state.phase !== 'lobby' && <span className={styles.headerCode}>Room {state.code}</span>}
             </header>
 
-            {playback.needsActivation && state.phase !== 'lobby' && (
+            {playback.needsActivation && (
                 <div className={styles.playbackBar} role="status">
                     <span>{playback.error ?? 'Music is paused on this screen.'}</span>
                     <Button onClick={() => void playback.activate()}>Play music here</Button>

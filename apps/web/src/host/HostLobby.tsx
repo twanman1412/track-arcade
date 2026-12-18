@@ -1,5 +1,6 @@
 import { GameSettings, PlayerView, RoomState } from '@track-arcade/contracts';
 import { QRCodeSVG } from 'qrcode.react';
+import { modeEntry } from '../modes/registry';
 import { Button } from '../ui/Button';
 import ui from '../ui/ui.module.css';
 import { GameSettingsForm } from './GameSettingsForm';
@@ -26,21 +27,30 @@ export function HostLobby({
     onSettingsChange,
     onSelectPlayer,
 }: HostLobbyProps) {
+    const LobbyView = modeEntry(state.game.mode).LobbyView;
+
     return (
         <div className={styles.lobby}>
-            <section className={`${ui.card} ${styles.joinPanel}`}>
-                <p className={ui.label}>Join on your phone</p>
-                <div className={styles.qr}>
-                    <QRCodeSVG value={joinLink} size={240} marginSize={2} title="QR code to join the game" />
-                </div>
-                <p className={ui.label}>Room code</p>
-                <p className={styles.roomCode} aria-label={`Room code ${state.code.split('').join(' ')}`}>
-                    {state.code}
-                </p>
-                <p className={styles.joinUrl}>
-                    or go to <strong>{joinBase.replace(/^https?:\/\//, '')}/join</strong>
-                </p>
-            </section>
+            <div className={styles.lobbyAside}>
+                <section className={`${ui.card} ${styles.joinPanel}`}>
+                    <p className={ui.label}>Join on your phone</p>
+                    <div className={styles.qr}>
+                        <QRCodeSVG value={joinLink} size={240} marginSize={2} title="QR code to join the game" />
+                    </div>
+                    <p className={ui.label}>Room code</p>
+                    <p className={styles.roomCode} aria-label={`Room code ${state.code.split('').join(' ')}`}>
+                        {state.code}
+                    </p>
+                    <p className={styles.joinUrl}>
+                        or go to <strong>{joinBase.replace(/^https?:\/\//, '')}/join</strong>
+                    </p>
+                </section>
+                {LobbyView && (
+                    <section className={ui.card}>
+                        <LobbyView state={state} />
+                    </section>
+                )}
+            </div>
 
             <section className={`${ui.card} ${styles.lobbyPlayers}`}>
                 <div>
@@ -79,7 +89,12 @@ export function HostLobby({
                 </div>
                 <div className={styles.settingsPanel}>
                     <p className={ui.label}>Game settings</p>
-                    <GameSettingsForm settings={state.settings} disabled={starting} onChange={onSettingsChange} />
+                    <GameSettingsForm
+                        settings={state.settings}
+                        trackCount={state.playlist.trackCount}
+                        disabled={starting}
+                        onChange={onSettingsChange}
+                    />
                 </div>
                 <Button size="large" disabled={state.players.length === 0 || starting} onClick={onStart}>
                     Start game

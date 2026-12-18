@@ -1,25 +1,11 @@
-import { RoomState } from '@track-arcade/contracts';
 import { renderHook } from '@testing-library/react';
 import { mockSocket } from '../../test/fake-socket';
+import { roomStateFixture } from '../../test/room-state';
 import { useRoomState } from './socket';
 
 jest.mock('socket.io-client', () => ({ io: () => mockSocket }));
 
-const lobby: RoomState = {
-    code: 'ABCD',
-    phase: 'lobby',
-    playlist: { name: 'Mix', imageUrl: null, trackCount: 10 },
-    players: [{ id: 'sam-id', nickname: 'Sam', score: 0, connected: true }],
-    hostConnected: true,
-    settings: { targetScore: 10, startingYear: 2000 },
-    comparisonYear: 2000,
-    turnNumber: 0,
-    activePlayerId: null,
-    nextPlayerId: null,
-    currentTrack: null,
-    lastResult: null,
-    winnerIds: [],
-};
+const lobby = roomStateFixture({ players: [{ id: 'sam-id', nickname: 'Sam', score: 0, connected: true }] });
 
 describe('useRoomState', () => {
     beforeEach(() => mockSocket.reset());

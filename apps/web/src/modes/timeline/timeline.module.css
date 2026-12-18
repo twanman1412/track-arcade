@@ -1,0 +1,166 @@
+/* Timeline: the Row on the big screen and on the phone. */
+
+.lobby {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-sm);
+    width: 100%;
+}
+
+/* Big screen: compact tiles that wrap onto lines. */
+
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: var(--space-sm);
+    width: 100%;
+    max-height: 50vh;
+    overflow-y: auto;
+    /* Room above the first line for a half-inserted tile, which the scroll box would otherwise clip. */
+    padding: var(--space-2xl) var(--space-sm) var(--space-lg);
+    list-style: none;
+}
+
+.tile {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    width: 8.5rem;
+    padding: var(--space-sm);
+    background: var(--surface-1);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--rounded);
+    text-align: center;
+    translate: 0 0;
+    transition:
+        translate 500ms ease-in-out,
+        box-shadow 300ms ease;
+}
+
+.tilePlaced {
+    background: var(--surface-2);
+    border-color: var(--highlight);
+    box-shadow: 0 0 24px rgba(255, 184, 0, 0.35);
+}
+
+/* Half inserted at the chosen Gap, before it slides in. */
+.tileHalf {
+    translate: 0 -45%;
+}
+
+.tileYear {
+    font-family: var(--font-label);
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--highlight);
+}
+
+.tileName,
+.tileArtist {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14px;
+}
+
+.tileArtist {
+    color: var(--text-medium);
+}
+
+.chosenGap {
+    align-self: stretch;
+    display: grid;
+    place-items: center;
+    padding: 0 var(--space-xs);
+    border-left: 3px dashed var(--highlight);
+    border-right: 3px dashed var(--highlight);
+    border-radius: var(--rounded-sm);
+    font-family: var(--font-label);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--highlight);
+    writing-mode: vertical-rl;
+}
+
+/* Phone: the Row as a vertical list with a Gap between its lines. */
+
+.placer {
+    display: grid;
+    gap: var(--space-md);
+}
+
+.placementList {
+    display: grid;
+    gap: var(--space-xs);
+    padding: 0;
+    list-style: none;
+}
+
+.line {
+    padding: var(--space-sm) var(--space-md);
+    background: var(--surface-1);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--rounded);
+    overflow-wrap: anywhere;
+}
+
+.lineYear {
+    font-family: var(--font-label);
+    font-weight: 700;
+    color: var(--highlight);
+}
+
+.gap {
+    width: 100%;
+    min-height: 48px;
+    border: 1.5px dashed var(--border-ghost);
+    border-radius: var(--rounded-full);
+    background: transparent;
+    color: var(--text-medium);
+    font-family: var(--font-label);
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition:
+        transform 120ms ease,
+        background 160ms ease;
+}
+
+.gap:active:not(:disabled) {
+    transform: scale(0.97);
+}
+
+.gap:disabled {
+    cursor: default;
+    opacity: 0.6;
+}
+
+.gapSelected {
+    border-style: solid;
+    border-color: var(--primary);
+    background: var(--primary);
+    color: var(--on-primary);
+    box-shadow: 0 0 20px rgba(157, 78, 221, 0.4);
+}
+
+.placeBar {
+    position: sticky;
+    bottom: 0;
+    padding: var(--space-sm) 0;
+    background: var(--canvas);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tile,
+    .gap {
+        transition: none;
+    }
+}

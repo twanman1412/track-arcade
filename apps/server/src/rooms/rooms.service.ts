@@ -1,7 +1,8 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { DEFAULT_GAME_SETTINGS, GameSettings } from '@track-arcade/contracts';
 import { randomInt } from 'node:crypto';
-import { GameError, Player, Playlist, Room } from '../game/room';
+import { GameError, Playlist } from '../game/game-mode';
+import { Player, Room } from '../game/room';
 
 export const RECONNECT_GRACE_MS = 60_000;
 export const ROOM_IDLE_TIMEOUT_MS = 30 * 60_000;
@@ -58,6 +59,7 @@ export class RoomsService implements OnModuleInit, OnModuleDestroy {
         return this.rooms.get(normalizeCode(code))?.room;
     }
 
+    /** Creates a room hosted by the socket. Throws PLAYLIST_TOO_SHORT, registering nothing, when the playlist is too short for the mode. */
     createRoom(playlist: Playlist, hostSocketId: string, settings: GameSettings = DEFAULT_GAME_SETTINGS): Room {
         const room = new Room(this.generateCode(), playlist, settings);
         this.rooms.set(room.code, { room, hostSocketId: null, lastActivity: Date.now() });

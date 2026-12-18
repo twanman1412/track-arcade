@@ -44,7 +44,12 @@ export function HostGameOver({
                 )}
                 <div className={styles.settingsPanel}>
                     <p className={ui.label}>Settings for the next game</p>
-                    <GameSettingsForm settings={state.settings} disabled={busy} onChange={onSettingsChange} />
+                    <GameSettingsForm
+                        settings={state.settings}
+                        trackCount={state.playlist.trackCount}
+                        disabled={busy}
+                        onChange={onSettingsChange}
+                    />
                 </div>
                 <div className={styles.gameOverActions}>
                     <Button size="large" disabled={busy || state.players.length === 0} onClick={onPlayAgain}>

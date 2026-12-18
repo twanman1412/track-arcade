@@ -1,5 +1,6 @@
 import { Guess, RoomState } from '@track-arcade/contracts';
 import { useEffect, useState } from 'react';
+import { modeEntry } from '../modes/registry';
 import { Button } from '../ui/Button';
 import ui from '../ui/ui.module.css';
 import styles from './player.module.css';
@@ -16,7 +17,7 @@ interface ControllerProps {
 export function Controller({ state, playerId, onGuess, onNext, onLeave }: ControllerProps) {
     const me = state.players.find((p) => p.id === playerId);
     const nameOf = (id: string | null) => state.players.find((p) => p.id === id)?.nickname ?? '…';
-    const [pending, setPending] = useState<Guess | 'next' | null>(null);
+    const [pending, setPending] = useState<'guess' | 'next' | null>(null);
     const [error, setError] = useState<string | null>(null);
 
     // A new turn or phase clears any pending action.
@@ -25,7 +26,7 @@ export function Controller({ state, playerId, onGuess, onNext, onLeave }: Contro
         setError(null);
     }, [state.phase, state.turnNumber]);
 
-    async function act(kind: Guess | 'next', action: () => Promise<void>) {
+    async function act(kind: 'guess' | 'next', action: () => Promise<void>) {
         setPending(kind);
         setError(null);
         try {
@@ -36,8 +37,7 @@ export function Controller({ state, playerId, onGuess, onNext, onLeave }: Contro
         }
     }
 
-    const myTurn = state.phase === 'guessing' && state.activePlayerId === playerId;
-    const result = state.lastResult;
+    const PhoneView = modeEntry(state.game.mode).PhoneView;
 
     return (
         <div className={styles.controller}>
@@ -57,49 +57,21 @@ export function Controller({ state, playerId, onGuess, onNext, onLeave }: Contro
                     <div className={styles.message}>
                         <h2>You&apos;re in!</h2>
                         <p className={ui.muted}>Waiting for the host to start the game.</p>
-                        <p className={ui.muted}>
-                            First to {state.settings.targetScore}{' '}
-                            {state.settings.targetScore === 1 ? 'point' : 'points'} · starts at{' '}
-                            {state.settings.startingYear}
-                        </p>
+                        <p className={ui.muted}>{modeEntry(state.settings.mode).lobbyLine(state.settings)}</p>
                         <p className={ui.muted}>
                             {state.players.length} {state.players.length === 1 ? 'player' : 'players'} joined
                         </p>
                     </div>
                 )}
 
-                {state.phase === 'guessing' && !myTurn && (
-                    <div className={styles.message}>
-                        <p className={ui.label}>Song {state.turnNumber}</p>
-                        <h2>{nameOf(state.activePlayerId)} is guessing</h2>
-                        <p className={ui.muted}>Before or after {state.comparisonYear}?</p>
-                    </div>
-                )}
-
-                {myTurn && (
-                    <div className={styles.yourTurn}>
-                        <h2>Your turn!</h2>
-                        <p className={ui.muted}>Was this song released before or after…</p>
-                        <p className={styles.year}>{state.comparisonYear}</p>
-                    </div>
-                )}
-
-                {state.phase === 'reveal' && result && (
-                    <div className={styles.message}>
-                        <p className={`${styles.result} ${result.correct ? styles.correct : styles.wrong}`}>
-                            <span className={styles.icon} aria-hidden="true">
-                                {result.correct ? '✓' : '✗'}
-                            </span>{' '}
-                            {result.correct ? 'Correct' : 'Wrong'}
-                        </p>
-                        <p>
-                            {result.playerId === playerId ? 'You' : nameOf(result.playerId)} guessed {result.guess}{' '}
-                            {result.previousYear}.
-                        </p>
-                        <p className={ui.muted}>
-                            “{result.track.name}” came out in <strong>{result.track.releaseYear}</strong>.
-                        </p>
-                    </div>
+                {(state.phase === 'guessing' || state.phase === 'reveal') && (
+                    <PhoneView
+                        state={state}
+                        playerId={playerId}
+                        nameOf={nameOf}
+                        busy={pending !== null}
+                        onGuess={(guess) => void act('guess', () => onGuess(guess))}
+                    />
                 )}
 
                 {state.phase === 'ended' && (
@@ -121,22 +93,6 @@ export function Controller({ state, playerId, onGuess, onNext, onLeave }: Contro
                     <p className={ui.error} role="alert">
                         {error}
                     </p>
-                )}
-                {myTurn && (
-                    <div className={styles.duel}>
-                        {(['before', 'after'] as const).map((guess) => (
-                            <button
-                                key={guess}
-                                type="button"
-                                className={`${styles.duelButton} ${styles[guess]} ${pending === guess ? styles.chosen : ''}`}
-                                disabled={pending !== null}
-                                onClick={() => void act(guess, () => onGuess(guess))}
-                            >
-                                <span className={styles.duelLabel}>{guess}</span>
-                                <span className={styles.duelYear}>{state.comparisonYear}</span>
-                            </button>
-                        ))}
-                    </div>
                 )}
                 {state.phase === 'reveal' &&
                     (state.nextPlayerId === playerId ? (

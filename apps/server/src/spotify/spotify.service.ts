@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { RevealedTrack } from '@track-arcade/contracts';
-import { GameError, Playlist } from '../game/room';
+import { GameError, Playlist } from '../game/game-mode';
 
 const API = 'https://api.spotify.com/v1';
 const ITEM_FIELDS = 'next,items(item(type,uri,name,is_local,artists(name),album(name,release_date,images)))';

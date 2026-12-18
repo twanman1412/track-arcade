@@ -1,4 +1,4 @@
-import { Playlist } from '../game/room';
+import { Playlist } from '../game/game-mode';
 
 const songs: [name: string, artists: string, year: number][] = [
     ['Respect', 'Aretha Franklin', 1967],

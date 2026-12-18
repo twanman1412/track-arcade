@@ -154,6 +154,11 @@
     align-items: start;
 }
 
+.lobbyAside {
+    display: grid;
+    gap: var(--space-xl);
+}
+
 .joinPanel {
     display: grid;
     justify-items: center;

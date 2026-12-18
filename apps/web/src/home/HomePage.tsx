@@ -1,4 +1,4 @@
-import { DEFAULT_GAME_SETTINGS } from '@track-arcade/contracts';
+import { DEFAULT_GAME_SETTINGS, DEFAULT_SETTINGS_BY_MODE } from '@track-arcade/contracts';
 import { navigate } from '../lib/router';
 import { Button } from '../ui/Button';
 import { PoweredBySpotify } from '../ui/common';
@@ -46,7 +46,8 @@ export function HomePage() {
                         <span>
                             <strong>Take turns guessing.</strong> A song plays. On your turn, guess whether it came out{' '}
                             <strong>before</strong> or <strong>after</strong> the year on screen. The host picks the
-                            first year; it is {DEFAULT_GAME_SETTINGS.startingYear} unless they change it.
+                            first year; it is {DEFAULT_SETTINGS_BY_MODE['higher-or-lower'].startingYear} unless they
+                            change it.
                         </span>
                     </li>
                     <li>
