@@ -125,7 +125,7 @@ The core has two parts:
 - **Owns:** `apps/server/src/gateway/game.gateway.ts`, `apps/server/src/gateway/game.gateway.spec.ts`
 - **Brief:** `settingsOf` uses `isValidGameSettings(value)`. No other behaviour changes, so the work is the spec file: through real sockets, `host:create` with a 1-song playlist acks `PLAYLIST_TOO_SHORT` for Higher or Lower, for Timeline and without `settings`, and creates no room; a 2-song playlist plays 1 turn in both modes; `host:settings` and `host:create` with a `startingYear` (1800 or 2000) are accepted and `room:state` shows the settings without it; the demo room's `startingSong` is one of `DEMO_PLAYLIST.tracks`; `host:restart` sends a `startingSong` in `room:state`.
 - **Verify:** `npx jest -c apps/server/jest.config.cts apps/server/src/gateway`
-- [ ] Done
+- [x] Done
 
 ### W1. Host page: setup and music
 
