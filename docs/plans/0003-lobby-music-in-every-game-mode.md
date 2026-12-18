@@ -136,7 +136,7 @@ The core has two parts:
   - `useHostPlayback`: the lobby plays `state.startingSong` in every mode. Remove the effect that pauses when a lobby loses its song: every lobby has one now. A mode switch keeps the URI, so `play` is not called again.
   - Tests in `HostPage.spec.tsx`: replace the fallback tests with the 1-song case (message shown, one `host:create` sent, a second pick works); the remembered settings criterion, both stored shapes with a `startingYear` 1995 → `host:create` sends `{ mode: 'higher-or-lower', targetScore: 8 }`; music in a Higher or Lower lobby and a Timeline lobby, with the _start playback_ prompt before a click; switching mode in the lobby leaves `mockPlayed` at one song.
 - **Verify:** `npx jest -c apps/web/jest.config.cts apps/web/src/host/HostPage.spec.tsx`
-- [ ] Done
+- [x] Done
 
 ### W2. Host screens
 
