@@ -12,7 +12,9 @@ import {
     Ack,
     ClientToServerEvents,
     DEMO_PLAYLIST_ID,
+    GAME_MODES,
     GameSettings,
+    Guess,
     HostSession,
     isValidGameSettings,
     PlayerSession,
@@ -167,19 +169,13 @@ export class GameGateway implements OnGatewayInit, OnGatewayDisconnect {
         });
     }
 
+    /** Checks only that the guess names a known mode; Room checks seat, phase and turn, then the guess itself. */
     @SubscribeMessage('player:guess')
     guess(@ConnectedSocket() client: GameSocket, @MessageBody() body: unknown): Promise<Ack> {
         return this.handle(() => {
-            const guess = fieldOf(body, 'guess');
-            if (typeof guess !== 'object' || guess === null) {
-                throw new GameError('INVALID_INPUT', 'Missing or invalid "guess".');
-            }
-            const { mode, side } = guess as Record<string, unknown>;
-            if (mode !== 'higher-or-lower' || (side !== 'before' && side !== 'after')) {
-                throw new GameError('INVALID_INPUT', 'Guess must be "before" or "after".');
-            }
+            const guess = guessOf(body);
             const { room, player } = this.rooms.requirePlayer(client.id);
-            room.guess(player.id, { mode, side });
+            room.guess(player.id, guess);
             this.broadcast(room.code);
         });
     }
@@ -244,7 +240,18 @@ function stringField(body: unknown, key: string): string {
 
 function settingsOf(value: unknown): GameSettings {
     if (!isValidGameSettings(value, new Date())) {
-        throw new GameError('INVALID_SETTINGS', 'Target score or starting year is out of range.');
+        throw new GameError('INVALID_SETTINGS', 'Unknown game mode, or a setting is missing or out of range.');
     }
     return value;
+}
+
+/** The body's guess, when it is an object with a known mode. Its own fields are checked by the game's rules. */
+function guessOf(body: unknown): Guess {
+    const guess = fieldOf(body, 'guess');
+    const mode = fieldOf(guess, 'mode');
+    if (!GAME_MODES.some((known) => known === mode)) {
+        throw new GameError('INVALID_INPUT', 'Missing or invalid "guess".');
+    }
+
+    return guess as Guess;
 }

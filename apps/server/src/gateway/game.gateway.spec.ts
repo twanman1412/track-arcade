@@ -5,12 +5,14 @@ import {
     DEFAULT_GAME_SETTINGS,
     GameSettings,
     RoomState,
+    TimelineState,
     ServerToClientEvents,
 } from '@track-arcade/contracts';
 import { AddressInfo } from 'node:net';
 import { io, Socket } from 'socket.io-client';
 import { loadConfig } from '../config/app-config';
 import { createApp } from '../main';
+import { playlistOf } from '../game/testing';
 import { RECONNECT_GRACE_MS } from '../rooms/rooms.service';
 import { DEMO_PLAYLIST } from '../spotify/demo-playlist';
 import { SpotifyService } from '../spotify/spotify.service';
@@ -374,6 +376,279 @@ describe('GameGateway (integration)', () => {
             });
 
             expect(res).toMatchObject({ ok: false, error: 'NOT_HOST' });
+        });
+    });
+
+    /** A room on a one-song playlist, loaded through a stubbed Spotify. */
+    async function createWithOneSong(host: Client, settings?: GameSettings) {
+        const fetchPlaylist = jest
+            .spyOn(app.get(SpotifyService), 'fetchPlaylist')
+            .mockResolvedValue(playlistOf([1990]));
+        try {
+            return await call<{ code: string }>(host, 'host:create', {
+                playlistId: '37i9dQZF1DXcBWIGoYBM5M',
+                accessToken: 'spotify-token',
+                settings,
+            });
+        } finally {
+            fetchPlaylist.mockRestore();
+        }
+    }
+
+    function timelineOf(state: RoomState): TimelineState {
+        if (state.game.mode !== 'timeline') throw new Error(`Expected a Timeline game, got ${state.game.mode}`);
+        return state.game;
+    }
+
+    describe('game modes', () => {
+        it('creates a Timeline room with a row of just its starting song', async () => {
+            const { host } = await setUpGame({ mode: 'timeline', targetScore: 5 });
+
+            const state = await until(host, (s) => s.players.length === 2);
+
+            expect(state.settings).toEqual({ mode: 'timeline', targetScore: 5 });
+            const game = timelineOf(state);
+            expect(game.row).toEqual([game.startingSong]);
+            expect(DEMO_PLAYLIST.tracks).toContainEqual(game.startingSong);
+        });
+
+        it('switches a Higher or Lower lobby to Timeline for every socket', async () => {
+            const { host, alice, bob } = await setUpGame();
+
+            const res = await call(host, 'host:settings', { mode: 'timeline', targetScore: 10 });
+
+            expect(res).toEqual({ ok: true });
+            for (const socket of [host, alice, bob]) {
+                const state = await until(socket, (s) => s.settings.mode === 'timeline');
+                expect(state.settings).toEqual({ mode: 'timeline', targetScore: 10 });
+                expect(timelineOf(state).row).toHaveLength(1);
+            }
+        });
+
+        it('leaves fields of another mode out of the settings', async () => {
+            const { host } = await setUpGame();
+
+            const res = await call(host, 'host:settings', { mode: 'timeline', targetScore: 10, startingYear: 1990 });
+
+            expect(res).toEqual({ ok: true });
+            const state = await until(host, (s) => s.settings.mode === 'timeline');
+            expect(state.settings).toEqual({ mode: 'timeline', targetScore: 10 });
+        });
+
+        it('applies the target score limits to Timeline', async () => {
+            const { host } = await setUpGame({ mode: 'timeline', targetScore: 10 });
+
+            for (const targetScore of [1, 50]) {
+                expect(await call(host, 'host:settings', { mode: 'timeline', targetScore })).toEqual({ ok: true });
+            }
+            for (const targetScore of [0, 51]) {
+                expect(await call(host, 'host:settings', { mode: 'timeline', targetScore })).toMatchObject({
+                    ok: false,
+                    error: 'INVALID_SETTINGS',
+                });
+            }
+        });
+
+        it('keeps the starting song when only the target score changes', async () => {
+            const { host } = await setUpGame({ mode: 'timeline', targetScore: 10 });
+            const before = timelineOf(await until(host, (s) => s.players.length === 2));
+
+            await call(host, 'host:settings', { mode: 'timeline', targetScore: 3 });
+
+            const after = await until(host, (s) => s.settings.targetScore === 3);
+            expect(timelineOf(after).startingSong).toEqual(before.startingSong);
+        });
+
+        it('switches a Timeline lobby to Higher or Lower at the starting year', async () => {
+            const { host } = await setUpGame({ mode: 'timeline', targetScore: 10 });
+
+            await call(host, 'host:settings', { mode: 'higher-or-lower', targetScore: 10, startingYear: 1977 });
+
+            const state = await until(host, (s) => s.settings.mode === 'higher-or-lower');
+            expect(state.game).toEqual({ mode: 'higher-or-lower', comparisonYear: 1977 });
+        });
+
+        it('rejects a mode change during guessing and reveal and changes nothing', async () => {
+            const { host, alice } = await setUpGame();
+            await call(host, 'host:start');
+            const guessing = await until(host, (s) => s.phase === 'guessing');
+
+            const duringGuessing = await call(host, 'host:settings', { mode: 'timeline', targetScore: 10 });
+            const afterGuessing = latest(host);
+            await call(alice, 'player:guess', { guess: { mode: 'higher-or-lower', side: 'after' } });
+            await until(host, (s) => s.phase === 'reveal');
+            const duringReveal = await call(host, 'host:settings', { mode: 'timeline', targetScore: 10 });
+
+            expect(duringGuessing).toMatchObject({ ok: false, error: 'WRONG_PHASE' });
+            expect(duringReveal).toMatchObject({ ok: false, error: 'WRONG_PHASE' });
+            expect(afterGuessing).toEqual(guessing);
+            expect(latest(host).settings).toEqual(DEFAULT_GAME_SETTINGS);
+            expect(latest(host).game.mode).toBe('higher-or-lower');
+        });
+
+        it('switches to Timeline on game over and plays it after the restart', async () => {
+            const { host, alice, aliceSession } = await setUpGame({
+                mode: 'higher-or-lower',
+                targetScore: 1,
+                startingYear: 1900,
+            });
+            await call(host, 'host:start');
+            await until(alice, (s) => s.phase === 'guessing');
+            await call(alice, 'player:guess', { guess: { mode: 'higher-or-lower', side: 'after' } });
+            const ended = await until(host, (s) => s.phase === 'ended');
+
+            const res = await call(host, 'host:settings', { mode: 'timeline', targetScore: 10 });
+
+            expect(res).toEqual({ ok: true });
+            const changed = await until(host, (s) => s.settings.mode === 'timeline');
+            expect(changed.phase).toBe('ended');
+            expect(changed.game).toEqual(ended.game);
+            expect(changed.players).toEqual(ended.players);
+            expect(changed.winnerIds).toEqual([aliceSession.playerId]);
+
+            expect(await call(host, 'host:restart')).toEqual({ ok: true });
+            const restarted = await until(host, (s) => s.phase === 'guessing');
+            expect(timelineOf(restarted).row).toHaveLength(1);
+            expect(restarted.players.every((p) => p.score === 0)).toBe(true);
+        });
+
+        it('rejects creating a Timeline room with a one-song playlist', async () => {
+            const host = await connect();
+
+            const res = await createWithOneSong(host, { mode: 'timeline', targetScore: 10 });
+
+            expect(res).toMatchObject({ ok: false, error: 'PLAYLIST_TOO_SHORT' });
+            expect(host.states).toEqual([]);
+            expect(await call(host, 'host:start')).toMatchObject({ ok: false, error: 'NOT_HOST' });
+        });
+
+        it('rejects switching to Timeline with a one-song playlist and keeps the room', async () => {
+            const host = await connect();
+            const created = await createWithOneSong(host);
+            if (!created.ok) throw new Error(created.message);
+            const before = await until(host, () => true);
+
+            const res = await call(host, 'host:settings', { mode: 'timeline', targetScore: 10 });
+
+            expect(res).toMatchObject({ ok: false, error: 'PLAYLIST_TOO_SHORT' });
+            expect(latest(host)).toEqual(before);
+        });
+
+        it('still plays Higher or Lower with a one-song playlist', async () => {
+            const host = await connect();
+            const created = await createWithOneSong(host);
+            if (!created.ok) throw new Error(created.message);
+            const alice = await connect();
+            await call(alice, 'player:join', { code: created.data.code, nickname: 'Alice' });
+
+            expect(await call(host, 'host:start')).toEqual({ ok: true });
+            await until(alice, (s) => s.phase === 'guessing');
+            expect(await call(alice, 'player:guess', { guess: { mode: 'higher-or-lower', side: 'before' } })).toEqual({
+                ok: true,
+            });
+
+            const reveal = await until(host, (s) => s.phase === 'reveal');
+            expect(reveal.lastResult).toMatchObject({ mode: 'higher-or-lower', previousYear: 2000 });
+        });
+    });
+
+    describe('Timeline guesses', () => {
+        async function startTimeline() {
+            const game = await setUpGame({ mode: 'timeline', targetScore: 10 });
+            await call(game.host, 'host:start');
+            const guessing = await until(game.host, (s) => s.phase === 'guessing');
+            return { ...game, guessing };
+        }
+
+        it('plays a Timeline turn without showing the year being guessed', async () => {
+            const { host, alice, guessing, aliceSession } = await startTimeline();
+            const game = timelineOf(guessing);
+
+            expect(guessing.activePlayerId).toBe(aliceSession.playerId);
+            expect(guessing.currentTrack).not.toHaveProperty('releaseYear');
+            expect(guessing.currentTrack?.uri).not.toBe(game.startingSong.uri);
+            expect(game.row).toEqual([game.startingSong]);
+            expect(game.row[0].releaseYear).toEqual(expect.any(Number));
+
+            expect(await call(alice, 'player:guess', { guess: { mode: 'timeline', gap: 1 } })).toEqual({ ok: true });
+
+            const reveal = await until(host, (s) => s.phase === 'reveal');
+            const row = timelineOf(reveal).row;
+            expect(row).toHaveLength(2);
+            expect(row.every((track) => typeof track.releaseYear === 'number')).toBe(true);
+            expect(reveal.lastResult).toMatchObject({
+                mode: 'timeline',
+                playerId: aliceSession.playerId,
+                guess: { mode: 'timeline', gap: 1 },
+                track: { uri: guessing.currentTrack?.uri },
+            });
+            expect(reveal.lastResult?.correct).toBe(
+                (reveal.lastResult?.track.releaseYear ?? 0) >= game.startingSong.releaseYear,
+            );
+        });
+
+        it('rejects malformed guesses and keeps the turn', async () => {
+            const { host, alice, guessing } = await startTimeline();
+            const invalid: unknown[] = [
+                { guess: { mode: 'timeline', gap: -1 } },
+                { guess: { mode: 'timeline', gap: 2 } },
+                { guess: { mode: 'timeline', gap: 1.5 } },
+                { guess: { mode: 'timeline', gap: '1' } },
+                { guess: { mode: 'timeline' } },
+                { guess: { mode: 'higher-or-lower', side: 'before' } },
+                { guess: { mode: 'bingo', gap: 0 } },
+                { guess: { gap: 0 } },
+                { guess: 'timeline' },
+                { guess: null },
+                {},
+                null,
+                'gap 0',
+            ];
+
+            for (const body of invalid) {
+                expect(await call(alice, 'player:guess', body)).toMatchObject({ ok: false, error: 'INVALID_INPUT' });
+            }
+
+            expect(latest(host)).toEqual(guessing);
+            expect(await call(alice, 'player:guess', { guess: { mode: 'timeline', gap: 0 } })).toEqual({ ok: true });
+        });
+
+        it('rejects a Timeline guess in a Higher or Lower game', async () => {
+            const { host, alice } = await setUpGame();
+            await call(host, 'host:start');
+            const guessing = await until(host, (s) => s.phase === 'guessing');
+
+            const timelineGuess = await call(alice, 'player:guess', { guess: { mode: 'timeline', gap: 0 } });
+            const badSide = await call(alice, 'player:guess', { guess: { mode: 'higher-or-lower', side: 'later' } });
+
+            expect(timelineGuess).toMatchObject({ ok: false, error: 'INVALID_INPUT' });
+            expect(badSide).toMatchObject({ ok: false, error: 'INVALID_INPUT' });
+            expect(latest(host)).toEqual(guessing);
+        });
+
+        it('rejects a placement from a player whose turn it is not', async () => {
+            const { bob } = await startTimeline();
+
+            const res = await call(bob, 'player:guess', { guess: { mode: 'timeline', gap: 0 } });
+
+            expect(res).toMatchObject({ ok: false, error: 'NOT_YOUR_TURN' });
+        });
+
+        it('checks the seat, the phase and the turn before the guess itself', async () => {
+            const { host, bob } = await startTimeline();
+            const stranger = await connect();
+            const lobby = await setUpGame({ mode: 'timeline', targetScore: 10 });
+            const wrongMode = { guess: { mode: 'higher-or-lower', side: 'before' } };
+
+            expect(await call(stranger, 'player:guess', wrongMode)).toMatchObject({ error: 'NOT_A_PLAYER' });
+            expect(await call(stranger, 'player:guess', { guess: { mode: 'bingo' } })).toMatchObject({
+                error: 'INVALID_INPUT',
+            });
+            expect(await call(lobby.alice, 'player:guess', wrongMode)).toMatchObject({ error: 'WRONG_PHASE' });
+            expect(await call(bob, 'player:guess', wrongMode)).toMatchObject({ error: 'NOT_YOUR_TURN' });
+            expect(await call(host, 'player:guess', { guess: { mode: 'timeline', gap: 0 } })).toMatchObject({
+                error: 'NOT_A_PLAYER',
+            });
         });
     });
 
