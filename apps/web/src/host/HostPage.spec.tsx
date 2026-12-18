@@ -14,6 +14,9 @@ jest.mock('socket.io-client', () => ({ io: () => mockSocket }));
 /** The songs the fake Spotify player in this tab was asked to play, oldest first. */
 const mockPlayed: string[] = [];
 
+/** How often the fake Spotify player in this tab was asked to pause. */
+let mockPauses = 0;
+
 // Spotify's player is a third-party SDK: this fake plays nothing and records the songs it is given.
 jest.mock('../spotify/player', () => ({
     createBrowserPlayer: async (): Promise<BrowserPlayer> => ({
@@ -21,7 +24,9 @@ jest.mock('../spotify/player', () => ({
         play: async (uri: string) => {
             mockPlayed.push(uri);
         },
-        pause: async () => undefined,
+        pause: async () => {
+            mockPauses += 1;
+        },
         disconnect: () => undefined,
     }),
 }));
@@ -89,6 +94,7 @@ beforeAll(() => {
 
 beforeEach(() => {
     mockPlayed.length = 0;
+    mockPauses = 0;
     mockSocket.reset();
     localStorage.clear();
     sessionStorage.clear();
@@ -221,6 +227,17 @@ describe('music on the host screen', () => {
         });
 
         await waitFor(() => expect(mockPlayed).toEqual([startingSongUri, 'spotify:track:first']));
+    });
+
+    it('pauses the starting song when the lobby switches to Higher or Lower', async () => {
+        await openRoom(timelineLobby);
+        fireEvent.click(screen.getByRole('button', { name: 'Play music here' }));
+        await waitFor(() => expect(mockPlayed).toEqual([startingSongUri]));
+
+        await mockSocket.receive('room:state', lobby);
+
+        await waitFor(() => expect(mockPauses).toBe(1));
+        expect(mockPlayed).toEqual([startingSongUri]);
     });
 
     it('offers to play music in the game when it was not started in the lobby', async () => {

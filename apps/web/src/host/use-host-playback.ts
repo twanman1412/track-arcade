@@ -52,6 +52,14 @@ export function useHostPlayback(state: RoomState | null) {
         player.current?.play(uri).catch((err: Error) => setError(err.message));
     }, [status, uri, usesSpotify]);
 
+    // A lobby that loses its lobby song, such as Timeline switched to Higher or Lower, stops the music.
+    useEffect(() => {
+        if (state?.phase !== 'lobby' || uri || !playedUri.current) return;
+
+        playedUri.current = null;
+        player.current?.pause().catch((err: Error) => setError(err.message));
+    }, [state?.phase, uri]);
+
     useEffect(() => {
         if (state?.phase === 'ended' || state?.phase === 'lobby') {
             playedUri.current = null;
