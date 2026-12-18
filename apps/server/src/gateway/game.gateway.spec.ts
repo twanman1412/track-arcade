@@ -534,6 +534,21 @@ describe('GameGateway (integration)', () => {
             expect(latest(host)).toEqual(before);
         });
 
+        it('rejects switching to Timeline during guessing as the wrong phase before checking the playlist', async () => {
+            const host = await connect();
+            const created = await createWithOneSong(host);
+            if (!created.ok) throw new Error(created.message);
+            const alice = await connect();
+            await call(alice, 'player:join', { code: created.data.code, nickname: 'Alice' });
+            await call(host, 'host:start');
+            const guessing = await until(host, (s) => s.phase === 'guessing');
+
+            const res = await call(host, 'host:settings', { mode: 'timeline', targetScore: 10 });
+
+            expect(res).toMatchObject({ ok: false, error: 'WRONG_PHASE' });
+            expect(latest(host)).toEqual(guessing);
+        });
+
         it('still plays Higher or Lower with a one-song playlist', async () => {
             const host = await connect();
             const created = await createWithOneSong(host);
