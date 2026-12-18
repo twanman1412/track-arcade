@@ -4,7 +4,7 @@
 import { ClientConfig, CreateRoomRequest, GameSettings, RoomState } from '@track-arcade/contracts';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { mockSocket } from '../../test/fake-socket';
-import { roomStateFixture, timelineGame } from '../../test/room-state';
+import { revealedTrack, roomStateFixture } from '../../test/room-state';
 import { BrowserPlayer } from '../spotify/player';
 import { HostPage } from './HostPage';
 import { readRememberedSettings, rememberSettings } from './remembered-settings';
@@ -35,6 +35,11 @@ const SETTINGS_KEY = 'track-arcade:settings';
 
 const config: ClientConfig = { spotifyClientId: '', publicUrl: 'http://192.168.1.2:3000', demoMode: true };
 
+/** The song both lobbies play, so a mode switch keeps it. */
+const startingSong = revealedTrack(1985, 'Take On Me');
+
+const firstSong = { uri: 'spotify:track:first', name: 'First', artists: 'Artist', album: 'Album', imageUrl: null };
+
 const lobby = roomStateFixture({
     playlist: { name: 'Demo', imageUrl: null, trackCount: 20 },
     players: [
@@ -42,6 +47,7 @@ const lobby = roomStateFixture({
         { id: 'lea-id', nickname: 'Lea', score: 0, connected: true },
     ],
     settings: { mode: 'higher-or-lower', targetScore: 7 },
+    startingSong,
     game: { mode: 'higher-or-lower', comparisonYear: 1985 },
 });
 
@@ -53,14 +59,11 @@ const guessing: RoomState = {
     currentTrack: { uri: 'demo:1', name: 'Song', artists: 'Artist', album: 'Album', imageUrl: null },
 };
 
-const timelineLobbyGame = timelineGame([1985]);
-
-const timelineLobby = roomStateFixture({
+const timelineLobby: RoomState = {
     ...lobby,
     settings: { mode: 'timeline', targetScore: 7 },
-    startingSong: timelineLobbyGame.row[0],
-    game: timelineLobbyGame,
-});
+    game: { mode: 'timeline', row: [startingSong] },
+};
 
 const ended: RoomState = {
     ...lobby,
@@ -105,11 +108,11 @@ beforeEach(() => {
 
 describe('creating a room', () => {
     it('sends the remembered settings', async () => {
-        rememberSettings({ mode: 'higher-or-lower', targetScore: 8 });
+        rememberSettings({ mode: 'timeline', targetScore: 8 });
 
         const sent = await createRoom();
 
-        expect(sent.settings).toEqual({ mode: 'higher-or-lower', targetScore: 8, startingYear: 1995 });
+        expect(sent.settings).toEqual({ mode: 'timeline', targetScore: 8 });
     });
 
     it('sends no settings when none are remembered', async () => {
@@ -119,9 +122,28 @@ describe('creating a room', () => {
     });
 
     it.each<[string, unknown]>([
+        [
+            'the current shape',
+            {
+                mode: 'higher-or-lower',
+                byMode: { 'higher-or-lower': { mode: 'higher-or-lower', targetScore: 8, startingYear: 1995 } },
+            },
+        ],
+        ['the shape from before game modes', { targetScore: 8, startingYear: 1995 }],
+    ])('sends remembered settings in %s without their starting year', async (_, stored) => {
+        store(stored);
+
+        const sent = await createRoom();
+
+        expect(sent.settings).toEqual({ mode: 'higher-or-lower', targetScore: 8 });
+    });
+
+    it.each<[string, unknown]>([
         ['a target score above 50', { targetScore: 51, startingYear: 1995 }],
-        ['a starting year before 1900', { targetScore: 8, startingYear: 1899 }],
-        ['a missing field', { targetScore: 8 }],
+        [
+            'a missing target score',
+            { mode: 'higher-or-lower', byMode: { 'higher-or-lower': { mode: 'higher-or-lower' } } },
+        ],
         ['a string', 'settings'],
     ])('sends no settings when the remembered ones have %s', async (_, invalid) => {
         store(invalid);
@@ -130,120 +152,116 @@ describe('creating a room', () => {
 
         expect(sent.settings).toBeUndefined();
     });
+
+    it('remembers the settings the room was created with', async () => {
+        store({ targetScore: 8, startingYear: 1995 });
+
+        await createRoom();
+
+        expect(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? 'null')).toEqual({
+            mode: 'higher-or-lower',
+            byMode: { 'higher-or-lower': { mode: 'higher-or-lower', targetScore: 8 } },
+        });
+    });
+
+    it('shows the server message when the room cannot be created', async () => {
+        render(<HostPage />);
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Use demo playlist' }));
+        await mockSocket.answer('host:create', {
+            ok: false,
+            error: 'PLAYLIST_UNAVAILABLE',
+            message: 'Spotify could not load this playlist.',
+        });
+
+        expect(screen.getByRole('alert').textContent).toBe('Spotify could not load this playlist.');
+    });
 });
 
-describe('creating a room with a mode the playlist is too short for', () => {
-    const tooShort = { ok: false, error: 'PLAYLIST_TOO_SHORT', message: 'Timeline needs at least 2 songs.' } as const;
+describe('creating a room with a 1-song playlist', () => {
+    const tooShort = { ok: false, error: 'PLAYLIST_TOO_SHORT', message: 'Too short.' } as const;
 
-    /** Remembers Timeline as the last mode used, after the given Higher or Lower settings, if any. */
-    function rememberTimeline(higherOrLower: GameSettings | null) {
-        if (higherOrLower) {
-            rememberSettings(higherOrLower);
+    it.each<[string, GameSettings | null]>([
+        ['Higher or Lower', { mode: 'higher-or-lower', targetScore: 6 }],
+        ['Timeline', { mode: 'timeline', targetScore: 6 }],
+        ['no remembered settings', null],
+    ])('asks for another playlist with %s, without a retry', async (_, remembered) => {
+        if (remembered) {
+            rememberSettings(remembered);
         }
-
-        rememberSettings({ mode: 'timeline', targetScore: 8 });
-    }
-
-    it('creates the room again with the remembered Higher or Lower settings', async () => {
-        rememberTimeline({ mode: 'higher-or-lower', targetScore: 6 });
         render(<HostPage />);
 
         fireEvent.click(await screen.findByRole('button', { name: 'Use demo playlist' }));
         await mockSocket.answer('host:create', tooShort);
-        await waitFor(() => expect(mockSocket.sent('host:create')).toHaveLength(2));
+
+        expect(screen.getByRole('alert').textContent).toBe('This playlist needs at least 2 songs. Pick another one.');
+        expect(mockSocket.sent('host:create')).toHaveLength(1);
+    });
+
+    it('lets the host pick another playlist', async () => {
+        render(<HostPage />);
+        fireEvent.click(await screen.findByRole('button', { name: 'Use demo playlist' }));
+        await mockSocket.answer('host:create', tooShort);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Use demo playlist' }));
         await mockSocket.answer('host:create', { ok: true, data: { code: 'ABCD', hostToken: 'host-token' } });
 
-        expect((mockSocket.sent('host:create') as CreateRoomRequest[]).map((sent) => sent.settings)).toEqual([
-            { mode: 'timeline', targetScore: 8 },
-            { mode: 'higher-or-lower', targetScore: 6, startingYear: 1995 },
-        ]);
+        expect(mockSocket.sent('host:create')).toHaveLength(2);
         expect(screen.getByText('Opening room ABCD…')).toBeTruthy();
         expect(screen.queryByRole('alert')).toBeNull();
     });
-
-    it('creates the room again with the default settings when no Higher or Lower settings are remembered', async () => {
-        rememberTimeline(null);
-        render(<HostPage />);
-
-        fireEvent.click(await screen.findByRole('button', { name: 'Use demo playlist' }));
-        await mockSocket.answer('host:create', tooShort);
-        await waitFor(() => expect(mockSocket.sent('host:create')).toHaveLength(2));
-        await mockSocket.answer('host:create', { ok: true, data: { code: 'ABCD', hostToken: 'host-token' } });
-
-        expect((mockSocket.sent('host:create')[1] as CreateRoomRequest).settings).toBeUndefined();
-        expect(screen.getByText('Opening room ABCD…')).toBeTruthy();
-    });
-
-    it('shows the error when Higher or Lower is refused too', async () => {
-        rememberTimeline(null);
-        render(<HostPage />);
-
-        fireEvent.click(await screen.findByRole('button', { name: 'Use demo playlist' }));
-        await mockSocket.answer('host:create', tooShort);
-        await waitFor(() => expect(mockSocket.sent('host:create')).toHaveLength(2));
-        await mockSocket.answer('host:create', tooShort);
-
-        expect(mockSocket.sent('host:create')).toHaveLength(2);
-        expect(screen.getByRole('alert').textContent).toBe('Timeline needs at least 2 songs.');
-    });
 });
 
-describe('music on the host screen', () => {
-    const startingSongUri = timelineLobby.startingSong.uri;
-    const firstSong = { uri: 'spotify:track:first', name: 'First', artists: 'Artist', album: 'Album', imageUrl: null };
-
-    it('offers to play music in a lobby with a lobby song', async () => {
-        await openRoom(timelineLobby);
+describe.each<[string, RoomState]>([
+    ['Higher or Lower', lobby],
+    ['Timeline', timelineLobby],
+])('music in a %s lobby', (_, state) => {
+    it('offers to play the starting song before a click', async () => {
+        await openRoom(state);
 
         expect(screen.getByRole('status').textContent).toContain('Music is paused on this screen.');
+        expect(mockPlayed).toEqual([]);
     });
 
-    it('plays the starting song in the lobby after the click', async () => {
-        await openRoom(timelineLobby);
+    it('plays the starting song after the click', async () => {
+        await openRoom(state);
 
         fireEvent.click(screen.getByRole('button', { name: 'Play music here' }));
 
-        await waitFor(() => expect(mockPlayed).toEqual([startingSongUri]));
-        expect(screen.queryByRole('button', { name: 'Play music here' })).toBeNull();
-    });
-
-    it('asks for nothing in a lobby without a lobby song', async () => {
-        await openRoom(lobby);
-
+        await waitFor(() => expect(mockPlayed).toEqual([state.startingSong.uri]));
         expect(screen.queryByRole('button', { name: 'Play music here' })).toBeNull();
     });
 
     it('plays the current song once the game starts', async () => {
-        await openRoom(timelineLobby);
+        await openRoom(state);
         fireEvent.click(screen.getByRole('button', { name: 'Play music here' }));
-        await waitFor(() => expect(mockPlayed).toEqual([startingSongUri]));
+        await waitFor(() => expect(mockPlayed).toEqual([state.startingSong.uri]));
 
         await mockSocket.receive('room:state', {
-            ...timelineLobby,
+            ...state,
             phase: 'guessing',
             turnNumber: 1,
             activePlayerId: 'sam-id',
-            currentTrack: {
-                uri: 'spotify:track:first',
-                name: 'First',
-                artists: 'Artist',
-                album: 'Album',
-                imageUrl: null,
-            },
+            currentTrack: firstSong,
         });
 
-        await waitFor(() => expect(mockPlayed).toEqual([startingSongUri, 'spotify:track:first']));
+        await waitFor(() => expect(mockPlayed).toEqual([state.startingSong.uri, firstSong.uri]));
     });
+});
 
-    it('pauses the starting song when the lobby switches to Higher or Lower', async () => {
-        await openRoom(timelineLobby);
+describe('music on the host screen', () => {
+    it.each<[string, RoomState, RoomState]>([
+        ['Higher or Lower to Timeline', lobby, timelineLobby],
+        ['Timeline to Higher or Lower', timelineLobby, lobby],
+    ])('keeps playing the starting song when the lobby switches from %s', async (_, from, to) => {
+        await openRoom(from);
         fireEvent.click(screen.getByRole('button', { name: 'Play music here' }));
-        await waitFor(() => expect(mockPlayed).toEqual([startingSongUri]));
+        await waitFor(() => expect(mockPlayed).toEqual([from.startingSong.uri]));
 
-        await mockSocket.receive('room:state', lobby);
+        await mockSocket.receive('room:state', to);
 
-        await waitFor(() => expect(mockPauses).toBe(1));
-        expect(mockPlayed).toEqual([startingSongUri]);
+        expect(mockPlayed).toEqual([from.startingSong.uri]);
+        expect(mockPauses).toBe(0);
     });
 
     it('offers to play music in the game when it was not started in the lobby', async () => {
@@ -266,8 +284,8 @@ describe.each<[string, RoomState]>([
         await mockSocket.answer('host:settings', { ok: true, data: undefined });
 
         expect(mockSocket.sent('host:settings')).toEqual<GameSettings[]>([{ mode: 'higher-or-lower', targetScore: 5 }]);
-        expect(beforeAck).toEqual({ mode: 'higher-or-lower', targetScore: 8, startingYear: 1995 });
-        expect(readRememberedSettings()).toEqual({ mode: 'higher-or-lower', targetScore: 5, startingYear: 1985 });
+        expect(beforeAck).toEqual({ mode: 'higher-or-lower', targetScore: 8 });
+        expect(readRememberedSettings()).toEqual({ mode: 'higher-or-lower', targetScore: 5 });
     });
 
     it('keeps the remembered settings when the server refuses the change', async () => {
@@ -281,7 +299,7 @@ describe.each<[string, RoomState]>([
             message: 'Settings can only change between games.',
         });
 
-        expect(readRememberedSettings()).toEqual({ mode: 'higher-or-lower', targetScore: 8, startingYear: 1995 });
+        expect(readRememberedSettings()).toEqual({ mode: 'higher-or-lower', targetScore: 8 });
         expect(screen.getByRole('alert').textContent).toBe('Settings can only change between games.');
     });
 });

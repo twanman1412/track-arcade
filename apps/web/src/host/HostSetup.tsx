@@ -7,31 +7,26 @@ import { Button } from '../ui/Button';
 import { PoweredBySpotify } from '../ui/common';
 import ui from '../ui/ui.module.css';
 import styles from './host.module.css';
-import { readRememberedSettings, rememberedSettingsFor, rememberSettings } from './remembered-settings';
+import { readRememberedSettings, rememberSettings } from './remembered-settings';
 
-/**
- * Creates a room and remembers the settings it was created with. A remembered mode never blocks a new room:
- * when the playlist is too short for it, the room is created as Higher or Lower instead.
- */
+const PLAYLIST_TOO_SHORT_MESSAGE = 'This playlist needs at least 2 songs. Pick another one.';
+
+/** Creates a room and remembers the settings it was created with. */
 async function createRoom(create: CreateRoomRequest): Promise<HostSession> {
-    try {
-        const session = await request('host:create', create);
+    const session = await request('host:create', create);
 
-        if (create.settings) {
-            rememberSettings(create.settings);
-        }
-
-        return session;
-    } catch (err) {
-        const fallsBack =
-            err instanceof RequestError &&
-            err.code === 'PLAYLIST_TOO_SHORT' &&
-            create.settings !== undefined &&
-            create.settings.mode !== 'higher-or-lower';
-        if (!fallsBack) throw err;
-
-        return createRoom({ ...create, settings: rememberedSettingsFor('higher-or-lower') ?? undefined });
+    if (create.settings) {
+        rememberSettings(create.settings);
     }
+
+    return session;
+}
+
+/** What the host sees when a room cannot be created. */
+function errorMessage(err: unknown): string {
+    if (err instanceof RequestError && err.code === 'PLAYLIST_TOO_SHORT') return PLAYLIST_TOO_SHORT_MESSAGE;
+
+    return (err as Error).message;
 }
 
 interface HostSetupProps {
@@ -62,7 +57,7 @@ export function HostSetup({ config, onCreated }: HostSetupProps) {
                 logout();
                 setLoggedIn(false);
             }
-            setError((err as Error).message);
+            setError(errorMessage(err));
             setCreating(false);
         }
     }
