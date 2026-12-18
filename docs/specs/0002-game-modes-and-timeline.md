@@ -152,37 +152,37 @@ A placement is correct when the song's year is between its two neighbours' years
 
 ### Choosing a game mode
 
-- [ ] A room created without `settings` has `settings` `{ mode: 'higher-or-lower', targetScore: 10, startingYear: 2000 }` and `game` `{ mode: 'higher-or-lower', comparisonYear: 2000 }`.
-- [ ] A room created with `{ mode: 'timeline', targetScore: 5 }` has those settings and, in the lobby, `game.mode` `'timeline'` with a `row` of exactly its `startingSong`, which is one of the playlist's songs.
-- [ ] `isValidGameSettings` rejects a missing `mode`, an unknown `mode` such as `'bingo'`, and Higher or Lower settings without `startingYear`. It accepts `{ mode: 'timeline', targetScore: 10 }`, and also accepts that object with an extra `startingYear`. `room:state` then shows the settings without the extra field.
-- [ ] Target score limits apply in both modes: 1 and 50 are accepted, and 0 and 51 are rejected with `INVALID_SETTINGS`.
-- [ ] In the lobby, `host:settings` with `{ mode: 'timeline', targetScore: 10 }` in a Higher or Lower room acks ok. Every socket then gets a `room:state` with Timeline settings and a Timeline `game`.
-- [ ] In a Timeline lobby, changing only `targetScore` keeps the same `startingSong`.
-- [ ] Switching a Timeline lobby to Higher or Lower gives a `game` of `{ mode: 'higher-or-lower', comparisonYear: <startingYear> }`.
-- [ ] `host:settings` that changes the mode during `guessing` or `reveal` acks `WRONG_PHASE`, and nothing changes.
-- [ ] On the game-over screen of a Higher or Lower game, `host:settings` to Timeline acks ok. `game`, scores and `winnerIds` stay as they were. After `host:restart`, the game is Timeline with a fresh `row` of one song.
-- [ ] `host:create` or `host:settings` choosing Timeline with a 1-song playlist acks `PLAYLIST_TOO_SHORT`, and creates or changes nothing. Higher or Lower with that playlist still works.
-- [ ] Higher or Lower plays exactly as before. All of spec 0001's game-settings criteria still pass, reading `game.comparisonYear` where they read `comparisonYear`.
-- [ ] The host lobby and game-over screens show a mode picker with both modes. The settings form shows _Starting year_ only for Higher or Lower, and switching mode keeps the target score typed.
-- [ ] The phones' lobby line reads _Higher or Lower · First to 10 points · starts at 2000_ or _Timeline · First to 10 points_, and follows the host's changes.
-- [ ] A host device whose stored settings are `{ mode: 'timeline', byMode: { timeline: { mode: 'timeline', targetScore: 8 }, 'higher-or-lower': { mode: 'higher-or-lower', targetScore: 10, startingYear: 1995 } } }` creates its room as Timeline with target 8. Switching to Higher or Lower in the form shows 1995 as the starting year.
-- [ ] A host device that stored the old shape `{ targetScore: 8, startingYear: 1995 }` creates its room as Higher or Lower with target 8 and starting year 1995. Stored settings that fail `isValidGameSettings` give the defaults.
+- [x] A room created without `settings` has `settings` `{ mode: 'higher-or-lower', targetScore: 10, startingYear: 2000 }` and `game` `{ mode: 'higher-or-lower', comparisonYear: 2000 }`.
+- [x] A room created with `{ mode: 'timeline', targetScore: 5 }` has those settings and, in the lobby, `game.mode` `'timeline'` with a `row` of exactly its `startingSong`, which is one of the playlist's songs.
+- [x] `isValidGameSettings` rejects a missing `mode`, an unknown `mode` such as `'bingo'`, and Higher or Lower settings without `startingYear`. It accepts `{ mode: 'timeline', targetScore: 10 }`, and also accepts that object with an extra `startingYear`. `room:state` then shows the settings without the extra field.
+- [x] Target score limits apply in both modes: 1 and 50 are accepted, and 0 and 51 are rejected with `INVALID_SETTINGS`.
+- [x] In the lobby, `host:settings` with `{ mode: 'timeline', targetScore: 10 }` in a Higher or Lower room acks ok. Every socket then gets a `room:state` with Timeline settings and a Timeline `game`.
+- [x] In a Timeline lobby, changing only `targetScore` keeps the same `startingSong`.
+- [x] Switching a Timeline lobby to Higher or Lower gives a `game` of `{ mode: 'higher-or-lower', comparisonYear: <startingYear> }`.
+- [x] `host:settings` that changes the mode during `guessing` or `reveal` acks `WRONG_PHASE`, and nothing changes.
+- [x] On the game-over screen of a Higher or Lower game, `host:settings` to Timeline acks ok. `game`, scores and `winnerIds` stay as they were. After `host:restart`, the game is Timeline with a fresh `row` of one song.
+- [x] `host:create` or `host:settings` choosing Timeline with a 1-song playlist acks `PLAYLIST_TOO_SHORT`, and creates or changes nothing. Higher or Lower with that playlist still works.
+- [x] Higher or Lower plays exactly as before. All of spec 0001's game-settings criteria still pass, reading `game.comparisonYear` where they read `comparisonYear`.
+- [x] The host lobby and game-over screens show a mode picker with both modes. The settings form shows _Starting year_ only for Higher or Lower, and switching mode keeps the target score typed.
+- [x] The phones' lobby line reads _Higher or Lower · First to 10 points · starts at 2000_ or _Timeline · First to 10 points_, and follows the host's changes.
+- [x] A host device whose stored settings are `{ mode: 'timeline', byMode: { timeline: { mode: 'timeline', targetScore: 8 }, 'higher-or-lower': { mode: 'higher-or-lower', targetScore: 10, startingYear: 1995 } } }` creates its room as Timeline with target 8. Switching to Higher or Lower in the form shows 1995 as the starting year.
+- [x] A host device that stored the old shape `{ targetScore: 8, startingYear: 1995 }` creates its room as Higher or Lower with target 8 and starting year 1995. Stored settings that fail `isValidGameSettings` give the defaults.
 
 ### Timeline
 
-- [ ] On `host:start`, the first turn's `currentTrack` is never the `startingSong`, and no song is played twice in a game.
-- [ ] With a playlist of 4 songs, the game ends after 3 turns, when the playlist runs out, with the highest score winning.
-- [ ] `room:state` never contains the `releaseYear` of `currentTrack` while the phase is `guessing`. Every song in `row` carries its `releaseYear`.
-- [ ] Row `[1985]`, song from 1991: gap 1 is correct and scores 1 point, and the `row` becomes `[1985, 1991]` with `lastResult.index` 1. Gap 0 is wrong, scores nothing, and also gives `[1985, 1991]`, with `lastResult.index` 1 and `lastResult.guess.gap` 0.
-- [ ] Row `[1979, 1985, 1991]`, song from 1985: gaps 1 and 2 are correct, and gaps 0 and 3 are wrong. A wrong gap 0 puts the song at index 1, and a wrong gap 3 puts it at index 2, the nearest valid **Gap** in each case.
-- [ ] Row `[1985]`, song from 1985: gaps 0 and 1 are both correct.
-- [ ] `player:guess` in a Timeline game with gap -1, `row.length + 1`, 1.5, `"1"`, a missing `gap`, or `{ mode: 'higher-or-lower', side: 'before' }` acks `INVALID_INPUT`, and the room does not change. The same goes for a Timeline guess in a Higher or Lower game.
-- [ ] `player:guess` from a player whose turn it is not acks `NOT_YOUR_TURN`, as in Higher or Lower.
-- [ ] With target score 2, the player whose second placement is correct wins, and `row` on the game-over screen includes that last song.
-- [ ] Removing the active player during a Timeline turn gives the next player the same song and the same `row`.
-- [ ] `host:restart` after a Timeline game starts with a new `row` of one song, every score at 0, and no song played twice in the new game.
+- [x] On `host:start`, the first turn's `currentTrack` is never the `startingSong`, and no song is played twice in a game.
+- [x] With a playlist of 4 songs, the game ends after 3 turns, when the playlist runs out, with the highest score winning.
+- [x] `room:state` never contains the `releaseYear` of `currentTrack` while the phase is `guessing`. Every song in `row` carries its `releaseYear`.
+- [x] Row `[1985]`, song from 1991: gap 1 is correct and scores 1 point, and the `row` becomes `[1985, 1991]` with `lastResult.index` 1. Gap 0 is wrong, scores nothing, and also gives `[1985, 1991]`, with `lastResult.index` 1 and `lastResult.guess.gap` 0.
+- [x] Row `[1979, 1985, 1991]`, song from 1985: gaps 1 and 2 are correct, and gaps 0 and 3 are wrong. A wrong gap 0 puts the song at index 1, and a wrong gap 3 puts it at index 2, the nearest valid **Gap** in each case.
+- [x] Row `[1985]`, song from 1985: gaps 0 and 1 are both correct.
+- [x] `player:guess` in a Timeline game with gap -1, `row.length + 1`, 1.5, `"1"`, a missing `gap`, or `{ mode: 'higher-or-lower', side: 'before' }` acks `INVALID_INPUT`, and the room does not change. The same goes for a Timeline guess in a Higher or Lower game.
+- [x] `player:guess` from a player whose turn it is not acks `NOT_YOUR_TURN`, as in Higher or Lower.
+- [x] With target score 2, the player whose second placement is correct wins, and `row` on the game-over screen includes that last song.
+- [x] Removing the active player during a Timeline turn gives the next player the same song and the same `row`.
+- [x] `host:restart` after a Timeline game starts with a new `row` of one song, every score at 0, and no song played twice in the new game.
 - [ ] In a Timeline lobby, the host screen shows the **Starting song**'s cover, title, artist and year, and plays it. Without a click to allow audio yet, it shows the existing "start playback" prompt.
-- [ ] On the active player's phone, the **Row** appears as a list with a **Gap** before, between and after its songs. _Place_ is disabled until a **Gap** is selected, and tapping it sends `player:guess` with that gap. The other phones show _<nickname> is placing the song_.
-- [ ] At the reveal, the big screen shows the song at the chosen **Gap** with its year. When the placement is correct it ends there, and when it is wrong it ends at `lastResult.index`. With `prefers-reduced-motion`, it shows the final place with the chosen **Gap** marked, without movement.
-- [ ] At the reveal, the phones show _Correct_ or _Wrong_ and the song's title and year, and the next player or the host can move on with _Next song_, as in Higher or Lower.
-- [ ] In demo mode, a Timeline game can be played from the lobby to the game-over screen.
+- [x] On the active player's phone, the **Row** appears as a list with a **Gap** before, between and after its songs. _Place_ is disabled until a **Gap** is selected, and tapping it sends `player:guess` with that gap. The other phones show _<nickname> is placing the song_.
+- [x] At the reveal, the big screen shows the song at the chosen **Gap** with its year. When the placement is correct it ends there, and when it is wrong it ends at `lastResult.index`. With `prefers-reduced-motion`, it shows the final place with the chosen **Gap** marked, without movement.
+- [x] At the reveal, the phones show _Correct_ or _Wrong_ and the song's title and year, and the next player or the host can move on with _Next song_, as in Higher or Lower.
+- [x] In demo mode, a Timeline game can be played from the lobby to the game-over screen.
