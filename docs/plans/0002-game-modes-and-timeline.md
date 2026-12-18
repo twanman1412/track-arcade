@@ -243,4 +243,4 @@ The core has two parts:
 - **W1, W2, W6:** the active player's controls (Before/After, Place) render inside the `PhoneView` body, not in the controller's footer dock; integration checks the layout.
 - **W2:** the phone reveal also says who placed the song.
 - **W5:** `HostGameOver.tsx` needed no change; `host-screen.spec.tsx` held no Higher-or-Lower stage assertions to move.
-- **W5 + W4:** after merging, 4 settings tests in `HostPage.spec.tsx` failed against W4's new storage shape `{ mode, byMode }`; sent to an agent to fix.
+- **W5 + W4:** after merging, 4 settings tests in `HostPage.spec.tsx` failed against W4's new storage shape `{ mode, byMode }`; the spec asserted the raw storage shape; it now asserts through `rememberSettings` and `readRememberedSettings` (fixed in the spec only).
