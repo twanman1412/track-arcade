@@ -1,10 +1,12 @@
 import { GameSettings, PlayerView, RoomState } from '@track-arcade/contracts';
 import { QRCodeSVG } from 'qrcode.react';
+import { useId } from 'react';
 import { modeEntry } from '../modes/registry';
 import { Button } from '../ui/Button';
 import ui from '../ui/ui.module.css';
 import { GameSettingsForm } from './GameSettingsForm';
 import styles from './host.module.css';
+import { SongCard } from './SongCard';
 
 interface HostLobbyProps {
     state: RoomState;
@@ -28,6 +30,8 @@ export function HostLobby({
     onSelectPlayer,
 }: HostLobbyProps) {
     const LobbyView = modeEntry(state.game.mode).LobbyView;
+    const startingSongLabel = useId();
+    const { startingSong } = state;
 
     return (
         <div className={styles.lobby}>
@@ -44,6 +48,12 @@ export function HostLobby({
                     <p className={styles.joinUrl}>
                         or go to <strong>{joinBase.replace(/^https?:\/\//, '')}/join</strong>
                     </p>
+                </section>
+                <section className={`${ui.card} ${styles.startingSong}`} aria-labelledby={startingSongLabel}>
+                    <p id={startingSongLabel} className={ui.label}>
+                        Starting song
+                    </p>
+                    <SongCard track={startingSong} revealedYear={startingSong.releaseYear} />
                 </section>
                 {LobbyView && (
                     <section className={ui.card}>
