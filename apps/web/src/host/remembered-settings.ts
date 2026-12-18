@@ -11,7 +11,8 @@ interface Remembered {
 
 /**
  * The game settings this host device last used, or null when none are stored
- * or the stored ones fail `isValidGameSettings`. Never throws.
+ * or the stored ones fail `isValidGameSettings`. A stored `startingYear`, from
+ * before the Starting song, is dropped whatever its value. Never throws.
  */
 export function readRememberedSettings(): GameSettings | null {
     const { mode: stored } = readRemembered();
@@ -39,7 +40,7 @@ export function rememberSettings(settings: GameSettings): void {
     });
 }
 
-/** The stored value, reading the shape from before game modes, `{ targetScore, startingYear }`, as Higher or Lower. */
+/** The stored value, reading the shape from before game modes, `{ targetScore, startingYear }`, as Higher or Lower with that target score. */
 function readRemembered(): Remembered {
     const value = readJson<unknown>(localStorage, KEY);
     if (!isObject(value)) return { mode: null, byMode: {} };

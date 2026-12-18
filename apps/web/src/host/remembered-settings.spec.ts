@@ -32,7 +32,7 @@ describe('remembered settings', () => {
         expect(readRememberedSettings()).toEqual(TIMELINE);
     });
 
-    it('keeps the starting year when switching to Timeline and back', () => {
+    it('keeps the Higher or Lower settings when switching to Timeline and back', () => {
         rememberSettings(HIGHER_OR_LOWER);
         rememberSettings(TIMELINE);
 
@@ -99,6 +99,22 @@ describe('remembered settings', () => {
         expect(readRememberedSettings()).toEqual(HIGHER_OR_LOWER);
     });
 
+    it.each([1995, 1899, 2027])('drops a stored starting year of %i and keeps the target score', (startingYear) => {
+        store({ mode: 'higher-or-lower', byMode: { 'higher-or-lower': { ...HIGHER_OR_LOWER, startingYear } } });
+
+        expect(readRememberedSettings()).toEqual(HIGHER_OR_LOWER);
+        expect(rememberedSettingsFor('higher-or-lower')).toEqual(HIGHER_OR_LOWER);
+    });
+
+    it('gives null for an invalid target score beside a stored starting year', () => {
+        store({
+            mode: 'higher-or-lower',
+            byMode: { 'higher-or-lower': { mode: 'higher-or-lower', targetScore: 51, startingYear: 1995 } },
+        });
+
+        expect(readRememberedSettings()).toBeNull();
+    });
+
     describe('stored before game modes', () => {
         it('reads them as Higher or Lower', () => {
             store({ targetScore: 8, startingYear: 1995 });
@@ -114,10 +130,16 @@ describe('remembered settings', () => {
             expect(readRememberedSettings()).toBeNull();
         });
 
-        it('gives null for a starting year after now', () => {
-            store({ targetScore: 8, startingYear: 2027 });
+        it.each([1899, 2027])('drops a starting year of %i that used to be invalid', (startingYear) => {
+            store({ targetScore: 8, startingYear });
 
-            expect(readRememberedSettings()).toBeNull();
+            expect(readRememberedSettings()).toEqual(HIGHER_OR_LOWER);
+        });
+
+        it('reads them without a starting year', () => {
+            store({ targetScore: 8 });
+
+            expect(readRememberedSettings()).toEqual(HIGHER_OR_LOWER);
         });
 
         it('keeps them when Timeline is remembered next', () => {
