@@ -89,6 +89,21 @@ describe('TimelineStage', () => {
         expect(shownRow()).toEqual(['1979', '1985', '1991']);
     });
 
+    it('keepsTheSettleTimeWhenANewStateOfTheSameTurnArrivesDuringTheHold', () => {
+        const { rerender } = renderStage(reveal(1));
+
+        act(() => {
+            jest.advanceTimersByTime(1000);
+        });
+        const sameTurn = { ...reveal(1), players: reveal(1).players.map((p) => ({ ...p, connected: false })) };
+        rerender(<TimelineStage state={sameTurn} nameOf={() => 'Lea'} />);
+        act(() => {
+            jest.advanceTimersByTime(500);
+        });
+
+        expect(shownRow()).toEqual(['1979', '1985', '1991']);
+    });
+
     it('keepsACorrectPlacementAtTheChosenGap', () => {
         renderStage(reveal(0));
 

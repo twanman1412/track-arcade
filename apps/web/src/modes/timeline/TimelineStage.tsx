@@ -23,14 +23,17 @@ export function TimelineStage({ state, nameOf }: StageViewProps) {
     const [settledTurn, setSettledTurn] = useState<number | null>(null);
     const settled = reducedMotion || settledTurn === state.turnNumber;
 
+    const revealing = result !== null;
+
+    // Depends on the turn, not on the result object, so a new state of the same reveal keeps the hold.
     useEffect(() => {
-        if (!result || reducedMotion) return;
+        if (!revealing || reducedMotion) return;
 
         const turnNumber = state.turnNumber;
         const timer = setTimeout(() => setSettledTurn(turnNumber), SETTLE_DELAY_MS);
 
         return () => clearTimeout(timer);
-    }, [result, reducedMotion, state.turnNumber]);
+    }, [revealing, reducedMotion, state.turnNumber]);
 
     if (state.game.mode !== 'timeline') return null;
 
