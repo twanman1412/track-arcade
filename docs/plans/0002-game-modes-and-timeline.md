@@ -245,3 +245,6 @@ The core has two parts:
 - **W5:** `HostGameOver.tsx` needed no change; `host-screen.spec.tsx` held no Higher-or-Lower stage assertions to move.
 - **W5 + W4:** after merging, 4 settings tests in `HostPage.spec.tsx` failed against W4's new storage shape `{ mode, byMode }`; the spec asserted the raw storage shape; it now asserts through `rememberSettings` and `readRememberedSettings` (fixed in the spec only).
 - **S3:** "only `targetScore` changed" is decided by comparing the settings after `pickGameSettings` with `targetScore` ignored; `restart()` swaps in the new module only after the `NO_PLAYERS` check and `begin()` succeed.
+- **Integration:** `fisherYatesShuffle` moved from `room.ts` into `game-mode.ts`, a frozen contract file; only an export was added, `GameMode` is unchanged.
+- **Integration:** two Timeline layout fixes found in the browser: the phone's Gap list lost its default list padding, and the big screen's Row got more top padding so the half-inserted song's year is not cut off.
+- **Integration:** `make dev` hung (Nx built and started the esbuild watcher but never started the server); the manual run used the server command directly on port 3100.
