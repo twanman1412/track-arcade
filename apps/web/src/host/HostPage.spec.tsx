@@ -7,7 +7,7 @@ import { mockSocket } from '../../test/fake-socket';
 import { roomStateFixture, timelineGame } from '../../test/room-state';
 import { BrowserPlayer } from '../spotify/player';
 import { HostPage } from './HostPage';
-import { readRememberedSettings, rememberedSettingsFor } from './remembered-settings';
+import { readRememberedSettings, rememberSettings } from './remembered-settings';
 
 jest.mock('socket.io-client', () => ({ io: () => mockSocket }));
 
@@ -25,17 +25,6 @@ jest.mock('../spotify/player', () => ({
         disconnect: () => undefined,
     }),
 }));
-
-// The real remembered settings, which a test can replace for one call to seed a remembered mode.
-jest.mock('./remembered-settings', () => {
-    const actual = jest.requireActual('./remembered-settings');
-
-    return {
-        ...actual,
-        readRememberedSettings: jest.fn(actual.readRememberedSettings),
-        rememberedSettingsFor: jest.fn(actual.rememberedSettingsFor),
-    };
-});
 
 const SETTINGS_KEY = 'track-arcade:settings';
 
@@ -75,12 +64,9 @@ const ended: RoomState = {
     winnerIds: ['lea-id'],
 };
 
-function remember(settings: unknown) {
+/** Stores raw settings, as a host device may hold anything. */
+function store(settings: unknown) {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-}
-
-function remembered(): unknown {
-    return JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? 'null');
 }
 
 /** Opens the host page and creates a room from the demo playlist. */
@@ -110,7 +96,7 @@ beforeEach(() => {
 
 describe('creating a room', () => {
     it('sends the remembered settings', async () => {
-        remember({ targetScore: 8, startingYear: 1995 });
+        rememberSettings({ mode: 'higher-or-lower', targetScore: 8, startingYear: 1995 });
 
         const sent = await createRoom();
 
@@ -129,7 +115,7 @@ describe('creating a room', () => {
         ['a missing field', { targetScore: 8 }],
         ['a string', 'settings'],
     ])('sends no settings when the remembered ones have %s', async (_, invalid) => {
-        remember(invalid);
+        store(invalid);
 
         const sent = await createRoom();
 
@@ -140,18 +126,11 @@ describe('creating a room', () => {
 describe('creating a room with a mode the playlist is too short for', () => {
     const tooShort = { ok: false, error: 'PLAYLIST_TOO_SHORT', message: 'Timeline needs at least 2 songs.' } as const;
 
+    /** Remembers Timeline as the last mode used, after the given Higher or Lower settings, if any. */
     function rememberTimeline(higherOrLower: GameSettings | null) {
-        jest.mocked(readRememberedSettings).mockReturnValueOnce({ mode: 'timeline', targetScore: 8 });
-        jest.mocked(rememberedSettingsFor).mockImplementation((mode) =>
-            mode === 'higher-or-lower' ? higherOrLower : null,
-        );
+        if (higherOrLower) rememberSettings(higherOrLower);
+        rememberSettings({ mode: 'timeline', targetScore: 8 });
     }
-
-    afterEach(() => {
-        jest.mocked(rememberedSettingsFor).mockImplementation(
-            jest.requireActual('./remembered-settings').rememberedSettingsFor,
-        );
-    });
 
     it('creates the room again with the remembered Higher or Lower settings', async () => {
         rememberTimeline({ mode: 'higher-or-lower', targetScore: 6, startingYear: 1995 });
@@ -256,22 +235,22 @@ describe.each<[string, RoomState]>([
     ['game over', ended],
 ])('changing the settings in the %s', (_, state) => {
     it('remembers the settings once the server accepts them', async () => {
-        remember({ targetScore: 8, startingYear: 1995 });
+        rememberSettings({ mode: 'higher-or-lower', targetScore: 8, startingYear: 1995 });
         await openRoom(state);
 
         fireEvent.change(screen.getByLabelText(/target score/i), { target: { value: '5' } });
-        const beforeAck = remembered();
+        const beforeAck = readRememberedSettings();
         await mockSocket.answer('host:settings', { ok: true, data: undefined });
 
         expect(mockSocket.sent('host:settings')).toEqual<GameSettings[]>([
             { mode: 'higher-or-lower', targetScore: 5, startingYear: 1985 },
         ]);
-        expect(beforeAck).toEqual({ targetScore: 8, startingYear: 1995 });
-        expect(remembered()).toEqual({ targetScore: 5, startingYear: 1985 });
+        expect(beforeAck).toEqual({ mode: 'higher-or-lower', targetScore: 8, startingYear: 1995 });
+        expect(readRememberedSettings()).toEqual({ mode: 'higher-or-lower', targetScore: 5, startingYear: 1985 });
     });
 
     it('keeps the remembered settings when the server refuses the change', async () => {
-        remember({ targetScore: 8, startingYear: 1995 });
+        rememberSettings({ mode: 'higher-or-lower', targetScore: 8, startingYear: 1995 });
         await openRoom(state);
 
         fireEvent.change(screen.getByLabelText(/target score/i), { target: { value: '5' } });
@@ -281,7 +260,7 @@ describe.each<[string, RoomState]>([
             message: 'Settings can only change between games.',
         });
 
-        expect(remembered()).toEqual({ targetScore: 8, startingYear: 1995 });
+        expect(readRememberedSettings()).toEqual({ mode: 'higher-or-lower', targetScore: 8, startingYear: 1995 });
         expect(screen.getByRole('alert').textContent).toBe('Settings can only change between games.');
     });
 });
