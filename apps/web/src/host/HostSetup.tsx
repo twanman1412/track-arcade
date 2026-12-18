@@ -1,4 +1,4 @@
-import { ClientConfig, DEMO_PLAYLIST_ID, HostSession } from '@track-arcade/contracts';
+import { ClientConfig, CreateRoomRequest, DEMO_PLAYLIST_ID, HostSession } from '@track-arcade/contracts';
 import { FormEvent, useEffect, useState } from 'react';
 import { request, RequestError } from '../lib/socket';
 import { getAccessToken, isLoggedIn, logout, startLogin } from '../spotify/auth';
@@ -7,6 +7,27 @@ import { Button } from '../ui/Button';
 import { PoweredBySpotify } from '../ui/common';
 import ui from '../ui/ui.module.css';
 import styles from './host.module.css';
+import { readRememberedSettings, rememberSettings } from './remembered-settings';
+
+const PLAYLIST_TOO_SHORT_MESSAGE = 'This playlist needs at least 2 songs. Pick another one.';
+
+/** Creates a room and remembers the settings it was created with. */
+async function createRoom(create: CreateRoomRequest): Promise<HostSession> {
+    const session = await request('host:create', create);
+
+    if (create.settings) {
+        rememberSettings(create.settings);
+    }
+
+    return session;
+}
+
+/** What the host sees when a room cannot be created. */
+function errorMessage(err: unknown): string {
+    if (err instanceof RequestError && err.code === 'PLAYLIST_TOO_SHORT') return PLAYLIST_TOO_SHORT_MESSAGE;
+
+    return err instanceof Error ? err.message : String(err);
+}
 
 interface HostSetupProps {
     config: ClientConfig;
@@ -24,13 +45,19 @@ export function HostSetup({ config, onCreated }: HostSetupProps) {
         setError(null);
         try {
             const accessToken = playlistId === DEMO_PLAYLIST_ID ? 'demo' : await getAccessToken();
-            onCreated(await request('host:create', { playlistId, accessToken }));
+            const session = await createRoom({
+                playlistId,
+                accessToken,
+                settings: readRememberedSettings() ?? undefined,
+            });
+
+            onCreated(session);
         } catch (err) {
             if (err instanceof RequestError && err.code === 'SPOTIFY_AUTH') {
                 logout();
                 setLoggedIn(false);
             }
-            setError((err as Error).message);
+            setError(errorMessage(err));
             setCreating(false);
         }
     }

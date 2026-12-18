@@ -1,0 +1,54 @@
+/* Confirmation before the host removes a player. */
+
+.backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    padding: var(--space-md);
+    background: rgba(11, 12, 16, 0.72);
+    backdrop-filter: blur(16px);
+}
+
+.dialog {
+    display: grid;
+    gap: var(--space-md);
+    width: min(32rem, 100%);
+    padding: var(--space-xl);
+    border-radius: var(--rounded-md);
+    background: var(--surface-2);
+    box-shadow: var(--shadow-elevated);
+}
+
+.question {
+    margin: 0;
+    font-family: var(--font-headline);
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 36px;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+}
+
+.note {
+    margin: 0;
+    color: var(--text-medium);
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-md);
+    margin-top: var(--space-sm);
+}
+
+.remove {
+    background: var(--incorrect);
+    color: var(--on-primary);
+}
+
+.remove:hover:not(:disabled) {
+    box-shadow: var(--glow-incorrect);
+}

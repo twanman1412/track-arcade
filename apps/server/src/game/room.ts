@@ -1,11 +1,12 @@
-import { randomInt, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import {
-    ErrorCode,
-    GAME_RULES,
+    DEFAULT_GAME_SETTINGS,
+    GameSettings,
     Guess,
-    isGuessCorrect,
     isValidNickname,
+    MINIMUM_PLAYLIST_TRACKS,
     normalizeNickname,
+    pickGameSettings,
     PlayerView,
     PlaylistInfo,
     RevealedTrack,
@@ -13,15 +14,8 @@ import {
     RoomState,
     TurnResult,
 } from '@track-arcade/contracts';
-
-export class GameError extends Error {
-    constructor(
-        readonly code: ErrorCode,
-        message: string,
-    ) {
-        super(message);
-    }
-}
+import { fisherYatesShuffle, GameError, GameMode, GameStart, Playlist, Shuffle } from './game-mode';
+import { createGameMode } from './modes';
 
 export interface Player {
     id: string;
@@ -32,26 +26,10 @@ export interface Player {
     connected: boolean;
 }
 
-export interface Playlist {
-    name: string;
-    imageUrl: string | null;
-    tracks: RevealedTrack[];
-}
-
-export type Shuffle = <T>(items: T[]) => T[];
-
-export const fisherYatesShuffle: Shuffle = (items) => {
-    const result = [...items];
-    for (let i = result.length - 1; i > 0; i--) {
-        const j = randomInt(i + 1);
-        [result[i], result[j]] = [result[j], result[i]];
-    }
-    return result;
-};
-
 /**
- * One game room: players, turn order and the game itself. Pure state, no I/O.
- * Turn order is the order in which players joined.
+ * One game room: players, turn order, phases and scoring to the target score. Pure state, no I/O.
+ * The rules of the game mode live in its rules module. Turn order is the order in which players joined.
+ * The room draws each game's Starting song and hands it, with the rest of the playlist, to the rules module.
  */
 export class Room {
     readonly hostToken = randomUUID();
@@ -60,7 +38,10 @@ export class Room {
     private tracks: RevealedTrack[] = [];
     private trackIndex = 0;
     private activeIndex = 0;
-    private comparisonYear: number = GAME_RULES.startComparisonYear;
+    #settings: GameSettings;
+    /** The next game's Starting song and deck in the lobby; the current or last game's otherwise. */
+    #start: GameStart;
+    #game: GameMode;
     private lastResult: TurnResult | null = null;
     private winnerIds: string[] = [];
     hostConnected = true;
@@ -68,11 +49,49 @@ export class Room {
     constructor(
         readonly code: string,
         private readonly playlist: Playlist,
+        settings: GameSettings = DEFAULT_GAME_SETTINGS,
         private readonly shuffle: Shuffle = fisherYatesShuffle,
-    ) {}
+    ) {
+        if (playlist.tracks.length < MINIMUM_PLAYLIST_TRACKS) {
+            throw new GameError('PLAYLIST_TOO_SHORT', 'This playlist needs at least 2 songs. Pick another one.');
+        }
+
+        this.#settings = pickGameSettings(settings);
+        this.#start = this.#draw();
+        this.#game = this.#prepareLobby(this.#settings);
+    }
 
     get phase(): RoomPhase {
         return this._phase;
+    }
+
+    /** The settings of the game in progress, or of the next game in the lobby and on game over. */
+    get settings(): GameSettings {
+        return { ...this.#settings };
+    }
+
+    /**
+     * Replaces the game settings for the next game. Allowed in the lobby and on game over;
+     * the caller validates them. Throws PLAYLIST_TOO_SHORT, changing nothing, when the mode needs
+     * more songs than the playlist has. Every change keeps the Starting song, a change of mode too.
+     * In the lobby a change of the target score alone keeps the game as it is; on game over the
+     * result and its Starting song stay as they are until the restart.
+     */
+    changeSettings(settings: GameSettings): void {
+        if (this._phase !== 'lobby' && this._phase !== 'ended') {
+            throw new GameError('WRONG_PHASE', 'Settings can only change between games.');
+        }
+
+        const next = pickGameSettings(settings);
+
+        if (this._phase === 'ended') {
+            // Only checks that the playlist fits the mode; the restart draws and builds a fresh game.
+            this.#prepareLobby(next);
+        } else if (!sameRules(this.#settings, next)) {
+            this.#game = this.#prepareLobby(next);
+        }
+
+        this.#settings = next;
     }
 
     get activePlayer(): Player | null {
@@ -148,18 +167,24 @@ export class Room {
         this.winnerIds = this.winnerIds.filter((id) => id !== playerId);
     }
 
+    /** Starts the game prepared in the lobby, from the lobby's Starting song. */
     start(): void {
         if (this._phase !== 'lobby') {
             throw new GameError('WRONG_PHASE', 'The game has already started.');
         }
-        this.beginGame();
+        this.#requirePlayers();
+
+        this.#beginGame(this.#game, this.#start);
     }
 
+    /** Starts a fresh game with the current settings after game over, from a newly drawn Starting song. */
     restart(): void {
         if (this._phase !== 'ended') {
             throw new GameError('WRONG_PHASE', 'The game is still running.');
         }
-        this.beginGame();
+        this.#requirePlayers();
+
+        this.#beginGame(createGameMode(this.#settings), this.#draw());
     }
 
     guess(playerId: string, guess: Guess): void {
@@ -170,20 +195,13 @@ export class Room {
         if (player.id !== playerId) {
             throw new GameError('NOT_YOUR_TURN', "It's not your turn.");
         }
-        const track = this.tracks[this.trackIndex];
-        const correct = isGuessCorrect(guess, this.comparisonYear, track.releaseYear);
-        if (correct) player.score += 1;
 
-        this.lastResult = {
-            playerId,
-            guess,
-            correct,
-            previousYear: this.comparisonYear,
-            track,
-        };
-        this.comparisonYear = track.releaseYear;
+        this.lastResult = this.#game.judge(playerId, guess, this.tracks[this.trackIndex]);
+        if (this.lastResult.correct) {
+            player.score += 1;
+        }
 
-        if (player.score >= GAME_RULES.targetScore) {
+        if (player.score >= this.#settings.targetScore) {
             this._phase = 'ended';
             this.winnerIds = [player.id];
         } else {
@@ -217,8 +235,9 @@ export class Room {
             playlist: this.playlistInfo(),
             players: this.players.map(toPlayerView),
             hostConnected: this.hostConnected,
-            targetScore: GAME_RULES.targetScore,
-            comparisonYear: this.comparisonYear,
+            settings: { ...this.#settings },
+            startingSong: copyOf(this.#start.startingSong),
+            game: this.#game.toState(),
             turnNumber: this._phase === 'lobby' ? 0 : this.trackIndex + 1,
             activePlayerId: this.activePlayer?.id ?? null,
             nextPlayerId: this.nextPlayer?.id ?? null,
@@ -236,14 +255,35 @@ export class Room {
         };
     }
 
-    private beginGame(): void {
-        if (this.players.length === 0) {
-            throw new GameError('NO_PLAYERS', 'At least one player has to join first.');
-        }
-        this.tracks = this.shuffle(this.playlist.tracks);
+    /** Draws a Starting song from the playlist by position, and takes that position out of the deck. */
+    #draw(): GameStart {
+        const tracks = this.playlist.tracks;
+        const [position] = this.shuffle(tracks.map((_, i) => i));
+
+        return {
+            startingSong: tracks[position],
+            deck: tracks.filter((_, i) => i !== position),
+        };
+    }
+
+    /** A new rules module for `settings`, prepared for the lobby from the current Starting song. Throws PLAYLIST_TOO_SHORT like `lobby`. */
+    #prepareLobby(settings: GameSettings): GameMode {
+        const game = createGameMode(settings);
+        game.lobby(this.#start);
+        return game;
+    }
+
+    #requirePlayers(): void {
+        if (this.players.length === 0) throw new GameError('NO_PLAYERS', 'At least one player has to join first.');
+    }
+
+    /** Begins `game` from `start`. The room keeps both only once the rules module has accepted them. */
+    #beginGame(game: GameMode, start: GameStart): void {
+        this.tracks = game.begin(start, this.shuffle);
+        this.#game = game;
+        this.#start = start;
         this.trackIndex = 0;
         this.activeIndex = 0;
-        this.comparisonYear = GAME_RULES.startComparisonYear;
         this.lastResult = null;
         this.winnerIds = [];
         for (const player of this.players) player.score = 0;
@@ -257,6 +297,24 @@ export class Room {
             trackCount: this.playlist.tracks.length,
         };
     }
+}
+
+/** Whether two picked settings differ in nothing but the target score, so the same game can go on. */
+function sameRules(a: GameSettings, b: GameSettings): boolean {
+    const rulesOf = (settings: GameSettings): string => JSON.stringify({ ...settings, targetScore: 0 });
+    return rulesOf(a) === rulesOf(b);
+}
+
+/** A copy of a song with exactly the fields of a RevealedTrack. */
+function copyOf(track: RevealedTrack): RevealedTrack {
+    return {
+        uri: track.uri,
+        name: track.name,
+        artists: track.artists,
+        album: track.album,
+        imageUrl: track.imageUrl,
+        releaseYear: track.releaseYear,
+    };
 }
 
 function toPlayerView(player: Player): PlayerView {

@@ -154,6 +154,11 @@
     align-items: start;
 }
 
+.lobbyAside {
+    display: grid;
+    gap: var(--space-xl);
+}
+
 .joinPanel {
     display: grid;
     justify-items: center;
@@ -192,6 +197,12 @@
     font-family: var(--font-label);
 }
 
+.startingSong {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-sm);
+}
+
 .lobbyPlayers {
     display: grid;
     gap: var(--space-xl);
@@ -213,6 +224,38 @@
     background: var(--surface-3);
     font-weight: 600;
     animation: pop-in 300ms ease-out;
+}
+
+.chipButton {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-sm);
+    border: 1.5px solid transparent;
+    color: var(--text-high);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 160ms ease;
+}
+
+.chipButton:hover {
+    border-color: var(--incorrect);
+}
+
+.chipRemove {
+    color: var(--text-medium);
+    font-size: 20px;
+    line-height: 1;
+}
+
+.chipButton:hover .chipRemove {
+    color: var(--incorrect);
+}
+
+.settingsPanel {
+    display: grid;
+    gap: var(--space-sm);
+    width: 100%;
 }
 
 @keyframes pop-in {
@@ -412,6 +455,41 @@
     background: var(--surface-2);
 }
 
+.scoreRowRemovable {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+}
+
+/* Kept faint so the rows stay readable on the TV; it shows fully when pointed at or focused. */
+.removeButton {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--rounded-full);
+    background: transparent;
+    color: var(--text-medium);
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0.35;
+    transition:
+        opacity 160ms ease,
+        color 160ms ease,
+        background 160ms ease;
+}
+
+.scoreRow:hover .removeButton,
+.removeButton:focus-visible {
+    opacity: 1;
+}
+
+.removeButton:hover {
+    color: var(--incorrect);
+    background: rgba(255, 255, 255, 0.08);
+}
+
 .scoreRowActive {
     border-color: var(--highlight);
 }
@@ -458,6 +536,11 @@
     color: var(--highlight);
     text-shadow: 0 0 32px rgba(255, 184, 0, 0.5);
     animation: pop-in 500ms ease-out;
+}
+
+.gameOver .settingsPanel {
+    width: min(100%, 480px);
+    text-align: left;
 }
 
 .gameOverActions {

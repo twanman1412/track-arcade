@@ -49,7 +49,7 @@ make dev         # server and web app on http://127.0.0.1:3000, with live reload
 
 ## Roadmap
 
-See [ROADMAP.md](ROADMAP.md). Next up (v1.1): Remote mode and configurable game settings.
+See [ROADMAP.md](ROADMAP.md). Next up (v1.1): configurable game settings and game modes, starting with Timeline.
 
 ## License
 

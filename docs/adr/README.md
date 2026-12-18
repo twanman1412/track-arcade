@@ -16,3 +16,5 @@ This directory documents the significant architectural decisions made in the Tra
 | [0008-single-origin-server-and-runtime-config.md](./0008-single-origin-server-and-runtime-config.md) | Single-Origin Server and Runtime Configuration | Accepted | 2026-11-11 |
 | [0009-two-layer-docker-compose-deployment.md](./0009-two-layer-docker-compose-deployment.md) | Two-Layer Docker Compose Deployment, Built from Source | Accepted | 2026-12-12 |
 | [0010-single-origin-development-server.md](./0010-single-origin-development-server.md) | Single-Origin Development Server | Accepted | 2026-12-12 |
+| [0011-game-modes-as-rules-modules-behind-tagged-unions.md](./0011-game-modes-as-rules-modules-behind-tagged-unions.md) | Game Modes as Rules Modules behind Tagged Unions | Accepted | 2026-12-18 |
+| [0012-room-owns-the-starting-song.md](./0012-room-owns-the-starting-song.md) | Room Owns the Starting Song | Accepted | 2026-12-18 |

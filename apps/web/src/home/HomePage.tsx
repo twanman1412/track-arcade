@@ -1,4 +1,4 @@
-import { GAME_RULES } from '@track-arcade/contracts';
+import { DEFAULT_GAME_SETTINGS } from '@track-arcade/contracts';
 import { navigate } from '../lib/router';
 import { Button } from '../ui/Button';
 import { PoweredBySpotify } from '../ui/common';
@@ -39,14 +39,15 @@ export function HomePage() {
                     <li>
                         <span>
                             <strong>Join on your phone.</strong> Scan the QR code or enter the room code, pick a
-                            nickname. No app or Spotify account needed.
+                            nickname. No app or Spotify account needed. While everyone joins, the big screen plays the
+                            starting song, face up.
                         </span>
                     </li>
                     <li>
                         <span>
                             <strong>Take turns guessing.</strong> A song plays. On your turn, guess whether it came out{' '}
-                            <strong>before</strong> or <strong>after</strong> the year on screen. The first year is{' '}
-                            {GAME_RULES.startComparisonYear}.
+                            <strong>before</strong> or <strong>after</strong> the year on screen. The first year to beat
+                            is the starting song&apos;s.
                         </span>
                     </li>
                     <li>
@@ -57,8 +58,9 @@ export function HomePage() {
                     </li>
                     <li>
                         <span>
-                            <strong>Win.</strong> First to {GAME_RULES.targetScore} points wins. If the playlist runs
-                            out, the highest score wins.
+                            <strong>Win.</strong> First to the host&apos;s target score wins:{' '}
+                            {DEFAULT_GAME_SETTINGS.targetScore} points unless they change it. If the playlist runs out,
+                            the highest score wins.
                         </span>
                     </li>
                 </ol>
