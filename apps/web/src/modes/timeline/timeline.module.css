@@ -18,7 +18,8 @@
     width: 100%;
     max-height: 50vh;
     overflow-y: auto;
-    padding: var(--space-lg) var(--space-sm);
+    /* Room above the first line for a half-inserted tile, which the scroll box would otherwise clip. */
+    padding: var(--space-2xl) var(--space-sm) var(--space-lg);
     list-style: none;
 }
 
@@ -97,6 +98,7 @@
 .placementList {
     display: grid;
     gap: var(--space-xs);
+    padding: 0;
     list-style: none;
 }
 
