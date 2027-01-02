@@ -36,11 +36,14 @@ A project's own commits bump it. A new Version of a project it bundles raises it
 
 - notch counts a Conventional Commit for the projects whose files it touches, so a `fix(web): …` in `apps/web` releases web and the product, and nothing else.
 - When a breaking `server` release warns `web uses server 1, but server is at 2.0.0`, update web until it works with the new major Version, then change `server` in `apps/web/notch.toml`'s `[project.uses]`. Not before.
+- `track-arcade` has `main = true`, which makes its GitHub releases the repository's latest. Only one project may have it.
 - Never edit `[project.bundles]` by hand. notch writes the recorded Versions there on each release.
 
 ## Commands
 
-Run `make dev-setup` once: it installs the notch Version in `.notch-version`, runs `npm ci` and writes `.env` from `.env.example`. Everything else is a notch Target, run from anywhere in the repository:
+Everything is a [notch](https://github.com/mosskernel/notch-cli#installing-a-release) Target, and needs notch 0.5.0 or later. When the `notch` command is missing or older, ask the user to install it from there; don't install it yourself or work around it. `.notch-version` is the Version CI installs.
+
+Run `notch run dev-setup` once in the root: it runs `npm ci` and writes `.env` from `.env.example`. The other Targets run from anywhere in the repository:
 
 | Command                  | Does                                                              |
 |--------------------------|-------------------------------------------------------------------|

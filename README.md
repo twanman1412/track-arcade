@@ -39,11 +39,11 @@ A [notch](https://github.com/mosskernel/notch-cli) Workspace of four projects, e
 | `docs/` | [Guides](docs/guides/), [feature specs](docs/specs/), [architecture decisions](docs/adr/) and the [v1 design doc](docs/designs/). |
 | `DESIGN.md` | Visual design system. |
 
-To work on it you need Node.js 22:
+To work on it you need Node.js 22 and [notch](https://github.com/mosskernel/notch-cli#installing-a-release) 0.5.0 or later:
 
 ```bash
-make dev-setup   # install notch, install dependencies, write .env with DEMO_MODE=true
-notch run dev    # server and web app on http://127.0.0.1:3000, with live reload
+notch run dev-setup   # install dependencies, write .env with DEMO_MODE=true
+notch run dev         # server and web app on http://127.0.0.1:3000, with live reload
 ```
 
 `notch workspace` lists the projects and their targets; `notch run lint`, `notch run build` and `notch run test` are what CI runs. Each project has its own tags (`server@…`, `web@…`, `contracts@…`, and `v…` for the product) and `CHANGELOG.md`; see [AGENTS.md](AGENTS.md#versions).

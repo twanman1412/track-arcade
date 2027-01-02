@@ -10,7 +10,7 @@ The repository is a notch Workspace ([`notch-workspace.toml`](notch-workspace.to
 
 | Task                     | Command                | Notes                                                                                         |
 |--------------------------|------------------------|-----------------------------------------------------------------------------------------------|
-| Install, write `.env`    | `make dev-setup`       | installs notch from `.notch-version`, `npm ci`, then `.env` with `DEMO_MODE=true`             |
+| Install, write `.env`    | `notch run dev-setup`  | `npm ci`, then [`scripts/write-env.sh`](scripts/write-env.sh) writes `.env` with `DEMO_MODE=true`; needs notch 0.5.0 or later |
 | Dev server (live reload) | `notch run dev`        | `server/build`, then `dev:bundle` (esbuild watch, a service) and `dev:server` (Node + Vite middleware), http://127.0.0.1:3000 |
 | Build                    | `notch run build`      | `server/build` and `web/build`: `dist/apps/server/server.js` and `dist/apps/web/`             |
 | Test                     | `notch run test`       | Jest in all three projects (214 server, 182 web, 50 contracts tests)                          |

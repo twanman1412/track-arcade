@@ -40,3 +40,8 @@ The root project also holds the repository-wide targets (`build`, `test`, `lint`
 - Release behaviour (commit message, pull request body, drafts) is now notch-action's, and changes with its `v1` tag.
 - Contributors and CI need notch 0.2.0 or later. `make dev-setup` and the workflows install the pinned Version.
 - See [spec 0004](../specs/0004-notch-workspace-and-versioning.md).
+
+### Update (January 2027)
+
+- The Makefile and `scripts/install-notch.sh` are gone. Contributors install notch themselves, like git, and `dev-setup` is a Target of the root project. CI still installs the Version in `.notch-version`.
+- `track-arcade` is marked as the main project (`main = true`, notch 0.5.0 or later), so that its releases become the latest on GitHub. This needs a notch-action that supports the mark; v1.1.0 doesn't yet.
