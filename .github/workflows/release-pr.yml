@@ -18,13 +18,6 @@ jobs:
   release-pr:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-        with:
-          sparse-checkout: .notch-version
-          sparse-checkout-cone-mode: false
-      - id: notch
-        run: echo "version=$(cat .notch-version)" >> "$GITHUB_OUTPUT"
       - uses: mosskernel/notch-action/release-pr@v1
         with:
           token: ${{ secrets.RELEASE_TOKEN }}
-          notch-version: ${{ steps.notch.outputs.version }}

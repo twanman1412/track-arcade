@@ -133,8 +133,10 @@ Linux is the supported platform. On Mac and Windows, Docker Desktop's host netwo
 
 ## 6. Development
 
+You need Node.js 22 and [notch](https://github.com/mosskernel/notch-cli#installing-a-release) 0.5.0 or later.
+
 ```bash
-make dev-setup   # installs notch, npm ci, then writes .env from .env.example with DEMO_MODE=true
+notch run dev-setup   # npm ci, then writes .env from .env.example with DEMO_MODE=true
 notch run dev
 ```
 
@@ -144,7 +146,7 @@ notch run dev
 - With `DEMO_MODE=true` you can play a full game without Spotify. Open phones in separate browser profiles or private windows: each browser keeps one player seat.
 - `notch run prod` builds both images and runs them with your `.env` (`docker compose up --build`), so you can check what ships with one command.
 
-`make dev-setup` installs the [notch](https://github.com/mosskernel/notch-cli) Version pinned in `.notch-version` into `~/.local/bin` (set `NOTCH_INSTALL_DIR` for another folder, and make sure it is on your `PATH`). Every other command is a notch target, run from anywhere in the checkout:
+Every command is a notch target. Run `dev-setup` in the root of the checkout, and the others from anywhere in it:
 
 | Command | What it does |
 | :--- | :--- |

@@ -1,10 +1,15 @@
 [project]
 name = "track-arcade"
 version = "1.1.0"
+main = true
 
 [project.bundles]
 server = "1.1.0"
 web = "1.1.0"
+
+[targets.dev-setup]
+description = "Set up a clone: install the dependencies and write .env"
+command = ["npm ci", "bash scripts/write-env.sh"]
 
 [targets.build]
 description = "Build the server and the web app into dist/"
