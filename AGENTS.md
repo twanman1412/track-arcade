@@ -41,7 +41,7 @@ A project's own commits bump it. A new Version of a project it bundles raises it
 
 ## Commands
 
-Everything is a [notch](https://github.com/mosskernel/notch-cli#installing-a-release) Target, and needs notch 0.5.0 or later. When the `notch` command is missing or older, ask the user to install it from there; don't install it yourself or work around it. `.notch-version` is the Version CI installs.
+Everything is a [notch](https://github.com/mosskernel/notch-cli#installing-a-release) Target, and needs notch 0.5.0 or later. When the `notch` command is missing or older, ask the user to install it from there; don't install it yourself or work around it. CI installs the latest release.
 
 Run `notch run dev-setup` once in the root: it runs `npm ci` and writes `.env` from `.env.example`. The other Targets run from anywhere in the repository:
 

@@ -52,11 +52,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - id: notch
-        run: echo "version=$(cat .notch-version)" >> "$GITHUB_OUTPUT"
       - uses: mosskernel/notch-action/install@v1
-        with:
-          notch-version: ${{ steps.notch.outputs.version }}
       - run: notch run server/image
 
   web-image:
@@ -77,11 +73,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - id: notch
-        run: echo "version=$(cat .notch-version)" >> "$GITHUB_OUTPUT"
       - uses: mosskernel/notch-action/install@v1
-        with:
-          notch-version: ${{ steps.notch.outputs.version }}
       - run: notch run web/image
 
   publish:

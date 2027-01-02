@@ -43,5 +43,5 @@ The root project also holds the repository-wide targets (`build`, `test`, `lint`
 
 ### Update (January 2027)
 
-- The Makefile and `scripts/install-notch.sh` are gone. Contributors install notch themselves, like git, and `dev-setup` is a Target of the root project. CI still installs the Version in `.notch-version`.
+- The Makefile and `scripts/install-notch.sh` are gone. Contributors install notch themselves, like git, and `dev-setup` is a Target of the root project. `.notch-version` is gone too: CI installs the latest notch release, so a new notch reaches CI and the releases without a change here.
 - `track-arcade` is marked as the main project (`main = true`, notch 0.5.0 or later), so that its releases become the latest on GitHub. This needs a notch-action that supports the mark; v1.1.0 doesn't yet.
